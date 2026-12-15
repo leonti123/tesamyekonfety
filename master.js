@@ -1,0 +1,373 @@
+;(()=>{
+'use strict'
+const api='https://script.google.com/macros/s/AKfycbx3PS9D_vw5YpCTe67yNADrq2zoIDgubMO2mKoLrqiocxE5Cr7VIAX9BTRUy6iu6qoi/exec'
+const dialog=$('#master'),original=window.SITE_DATA
+const labels={title:'Заголовок вкладки',brand:'Название в шапке',town:'Город на фото',origin:'Подпись над заголовком',navPrice:'Меню · прайс',navFlavours:'Меню · начинки',navContacts:'Меню · контакты',vkLabel:'Кнопка ВКонтакте',show:'Переход к прайсу',pdf:'Скачать прайс',heading:'Заголовок прайса',grid:'Режим фото',list:'Режим списка',download:'Кнопка под каталогом',flavours:'Заголовок начинок',caution:'Примечание под начинками',footer:'Название внизу',tagline:'Подпись внизу',ask:'Кнопка вопроса',ingredient:'Заголовок состава',note:'Примечание в карточке и прайсе',jpg:'Кнопка скачивания фото',jpgNote:'Подпись на фотографии',enquire:'Вопрос в карточке',qtitle:'Заголовок формы',general:'Тема вопроса',name:'Поле имени',phone:'Поле телефона',comment:'Поле вопроса',send:'Кнопка отправки',success:'Ответ после отправки'}
+const msgs={bad_password:'Неверный пароль.',auth:'Войдите снова. Черновик останется в этом браузере.',locked:'Слишком много попыток. Попробуйте через 15 минут.',weak:'Новый пароль должен отличаться от текущего и содержать от 12 символов.',no_gh_token:'Публикация ещё не настроена.',access:'Проверьте права публикации на GitHub.',bad_data:'Проверьте заполнение полей и цены.',bad_file:'Не удалось сохранить фото. Выберите его повторно.',busy:'Другая публикация ещё выполняется. Повторите чуть позже.',too_big:'Слишком большой объём текста.',too_many_files:'Загрузите до 20 фото за одну публикацию.',conflict:'Сайт уже изменился с другого устройства. Сохраните нужный текст и загрузите свежую версию. Правки на сайте не затронуты.',server:'Не удалось записать изменения. Проверьте сайт через минуту и попробуйте снова.'}
+let session='',work,base=structuredClone(original),tab='Товары',selected,theme,uploads={},busy=false,dirty=false
+let db,chain=Promise.resolve(),timer
+const active=()=>work.products.filter(x=>!x.hidden)
+const photoPaths=d=>[d.logo,d.taste,...d.themes.map(t=>t.img),...d.products.map(p=>p.img)].filter(Boolean)
+const image=path=>uploads[path]||pendingImages[path]||path
+const newId=()=>crypto.randomUUID().replaceAll('-','')
+const clone=d=>structuredClone(d)
+function resolve(d){
+ const result=clone(d)
+ result.logo=image(result.logo)
+ result.taste=image(result.taste)
+ for(const x of [...result.products,...result.themes])x.img=image(x.img)
+ return result
+}
+async function request(a,data={}){
+ let response
+ try{
+  response=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,token:session,...data}),signal:AbortSignal.timeout(a==='save'?180000:35000)})
+  if(!response.ok)throw Error()
+  response=await response.json()
+ }catch{throw Error('Нет ответа сервера. Проверьте соединение и свежую версию сайта перед повторной публикацией.')}
+ if(!response.ok){
+  if(response.err==='auth')session=''
+  const e=Error(msgs[response.err]||msgs.server);e.code=response.err;throw e
+ }
+ return response
+}
+function storage(action,value){
+ chain=chain.catch(()=>{}).then(async()=>{
+  if(!db)db=await new Promise((ok,no)=>{
+   const r=indexedDB.open('tesamyekonfety-editor',1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('drafts')
+   r.onerror=()=>no(r.error)
+   r.onsuccess=()=>ok(r.result)
+  })
+  return new Promise((ok,no)=>{
+   const tx=db.transaction('drafts','readwrite'),s=tx.objectStore('drafts')
+   const r=action==='put'?s.put(value,'latest'):action==='delete'?s.delete('latest'):s.get('latest')
+   tx.oncomplete=()=>ok(r.result)
+   tx.onabort=()=>no(tx.error)
+  })
+ })
+ return chain
+}
+function status(text,bad=false){
+ const el=$('#mstatus')
+ if(el){el.textContent=text;el.classList.toggle('bad',bad)}
+}
+function persist(){
+ clearTimeout(timer)
+ const paths=new Set(photoPaths(work))
+ for(const k in uploads)if(!paths.has(k))delete uploads[k]
+ return storage('put',clone({work,uploads})).catch(()=>status('Браузер не сохранил черновик. Не закрывайте страницу до публикации.',true))
+}
+function change(){
+ dirty=true;
+ status('Черновик · посетители пока видят прежнюю версию')
+ clearTimeout(timer)
+ timer=setTimeout(persist,350)
+}
+async function run(fn){
+ if(busy)return
+ busy=true
+ dialog.classList.add('waiting')
+ try{await fn()}catch(e){
+  if(e.code==='auth'){if(work&&dirty)await persist();showLogin()}
+  status(e.message,true)
+ }finally{busy=false;dialog.classList.remove('waiting')}
+}
+function showLogin(){
+ dialog.className=''
+ dialog.innerHTML='<button class="close" aria-label="Закрыть" type="button">×</button><h2 id="masterTitle">Вход для мастера</h2><form id="login"><label>Пароль<input name="pw" autocomplete="current-password" maxlength="150" type="password" required></label><button class="btn">Войти</button></form><p id="mstatus" role="status"></p>'
+ if(!dialog.open)dialog.showModal()
+ dialog.querySelector('.close').onclick=()=>{if(!busy){dialog.close();dialog.replaceChildren()}}
+ $('#login').onsubmit=e=>{
+  e.preventDefault()
+  const f=e.currentTarget
+  run(async()=>{
+   status('Проверяем пароль…')
+   const r=await request('login',{pw:f.elements.pw.value})
+   f.reset();session=r.token
+   let saved
+   try{saved=await storage('get')}catch{}
+   work=clone(base);uploads={};dirty=false
+   if(saved?.work?.rev===base.rev){work=saved.work;uploads=saved.uploads;dirty=true}
+   selected=work.products[0].id;theme=work.theme
+   openPanel()
+   if(saved&&saved.work.rev!==base.rev)status('Открыта актуальная версия. Локальный черновик от другой версии не применён.',true)
+   else if(dirty)status('Восстановлен неопубликованный черновик.')
+  })
+ }
+}
+function logout(){
+ if(busy)return
+ clearTimeout(timer)
+ if(work&&dirty)persist()
+ session='';work=null;uploads={};dirty=false;tab='Товары'
+ dialog.close()
+ dialog.replaceChildren()
+ $('#preview').hidden=true
+ render(safeBase())
+}
+function el(tag,content,cls){
+ const e=document.createElement(tag)
+ if(content!=null)e.textContent=content
+ if(cls)e.className=cls
+ return e
+}
+function btn(label,fn,cls='m-btn'){
+ const b=el('button',label,cls)
+ b.type='button';b.onclick=fn
+ return b
+}
+function group(...nodes){const e=el('div',null,'m-row');e.append(...nodes);return e}
+function field(name,obj,key,kind='text',limit=500,after){
+ const label=el('label',name)
+ const input=el(kind==='area'?'textarea':Array.isArray(kind)?'select':'input')
+ if(kind==='area')input.rows=3
+ else if(Array.isArray(kind))for(const item of kind)input.add(new Option(...(Array.isArray(item)?[item[1],item[0]]:[item,item])))
+ else input.type=kind
+ if(kind==='checkbox'){
+  label.className='m-check'
+  input.checked=obj[key]
+ }else{
+  input.value=obj[key]??''
+  input.maxLength=limit
+  if(kind==='number'){input.min='1';input.max='9999999';input.inputMode='numeric'}
+ }
+ input.oninput=()=>{
+  obj[key]=kind==='checkbox'?input.checked:kind==='number'?Number(input.value):input.value
+  change()
+  if(after)after()
+ }
+ label.append(input)
+ return label
+}
+function picker(name,items,value,fn){
+ const l=el('label',name),s=el('select')
+ for(const [id,title] of items)s.add(new Option(title,id))
+ s.value=value;s.onchange=()=>fn(s.value)
+ l.append(s);return l
+}
+async function resize(file){
+ const img=new Image(),url=URL.createObjectURL(file)
+ try{
+  img.src=url
+  await img.decode().catch(()=>{throw Error('Выберите фото в формате JPG, PNG или WebP.')})
+  const c=document.createElement('canvas'),x=c.getContext('2d')
+  const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight))
+  c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale))
+  x.fillStyle='white';x.fillRect(0,0,c.width,c.height)
+  x.drawImage(img,0,0,c.width,c.height)
+  for(const q of [.89,.8,.68,.55]){
+   const encoded=c.toDataURL('image/jpeg',q)
+   if(encoded.length<1700000)return encoded
+  }
+  throw Error('Фото слишком большое. Попробуйте уменьшить его.')
+ }finally{URL.revokeObjectURL(url)}
+}
+function photo(title,obj,key,fallback=''){
+ const e=el('div',null,'m-photo')
+ const input=el('input')
+ input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true
+ input.onchange=()=>run(async()=>{
+  if(!input.files[0])return
+  const path='img/u/'+newId()+'.jpg'
+  uploads[path]=await resize(input.files[0])
+  obj[key]=path;change();section(true)
+ })
+ if(obj[key]){const img=el('img');img.src=image(obj[key]);img.alt=title;e.append(img)}
+ e.append(input,btn(title,()=>input.click()))
+ if(fallback&&obj[key])e.append(btn(fallback,()=>{obj[key]='';change();section(true)}))
+ return e
+}
+function move(list,item,delta){
+ const i=list.indexOf(item)
+ if(i+delta<0||i+delta>=list.length)return
+ list.splice(i,1);list.splice(i+delta,0,item);change();section(true)
+}
+function reorder(list,p,remove){
+ const prev=btn('↑ Выше',()=>move(list,p,-1)),next=btn('↓ Ниже',()=>move(list,p,1))
+ prev.disabled=list[0]===p;next.disabled=list.at(-1)===p
+ return group(prev,next,btn('Удалить',remove,'m-btn danger'))
+}
+function redirectThemes(item){
+ const replacement=active().find(x=>x!==item)
+ if(!replacement)return false
+ for(const t of work.themes)if(t.product===item.id)t.product=replacement.id
+ return true
+}
+function editProduct(panel){
+ const p=work.products.find(x=>x.id===selected)||work.products[0]
+ selected=p.id
+ const select=picker('Товар',work.products.map(x=>[x.id,(x.hidden?'Скрыт · ':'')+x.name]),selected,id=>{selected=id;section()})
+ function add(duplicate){
+  if(work.products.length>=100){status('В каталоге уже 100 товаров.',true);return}
+  const item=duplicate?{...clone(p),name:p.name+' · копия'}:{name:'Новый товар',img:'',description:'',ingredients:'',unit:'шт.',prefix:'',qty:1,sizes:[1],prices:[0]}
+  item.id='p'+newId();item.hidden=false
+  work.products.push(item);selected=item.id;change();section()
+ }
+ panel.append(group(select,btn('+ Добавить',()=>add(false)),btn('Копия',()=>add(true))))
+ panel.append(photo('Выбрать фото',p,'img'),field('Название',p,'name','text',90,()=>{select.lastChild.selectedOptions[0].textContent=p.name}),
+ field('Описание',p,'description','area',1200),field('Состав и начинка',p,'ingredients','area',1200))
+ panel.append(el('h3','Упаковка и цены'),group(field('Единица',p,'unit',['шт.','г','кг','набор','уп.']),field('Как указать цену',p,'prefix',[['','Точно'],['от','От'],['до','До']])))
+ panel.append(el('p','Отметьте размер, который будет выбран при открытии карточки.','m-help'))
+
+ p.sizes.forEach((value,i)=>{
+  const radio=el('input')
+  radio.type='radio';radio.name='defaultSize';radio.checked=p.qty===value;radio.setAttribute('aria-label','Основной размер '+(i+1))
+  radio.onchange=()=>{p.qty=p.sizes[i];change()}
+  const del=btn('×',()=>{
+   p.sizes.splice(i,1);p.prices.splice(i,1)
+   if(!p.sizes.includes(p.qty))p.qty=p.sizes[0]
+   change();section(true)
+  })
+  del.setAttribute('aria-label','Удалить размер '+(i+1));del.disabled=p.sizes.length===1
+  const row=group(radio,field('Кол-во',p.sizes,i,'number',7,()=>{if(radio.checked)p.qty=p.sizes[i]}),field('Цена, ₽',p.prices,i,'number',7),del)
+  row.classList.add('m-size');panel.append(row)
+ })
+ if(p.sizes.length<24)panel.append(btn('+ Размер',()=>{p.sizes.push(Math.max(...p.sizes)+1);p.prices.push(0);change();section(true)}))
+ panel.append(field('Скрыть товар из витрины и прайса',p,'hidden','checkbox',0,()=>{
+  if(p.hidden&&!redirectThemes(p)){p.hidden=false;status('Нужен хотя бы один открытый товар.',true)}
+  section(true)
+ }))
+ panel.append(reorder(work.products,p,()=>{
+  if(work.products.length===1||!active().some(x=>x!==p)){status('Оставьте хотя бы один открытый товар.',true);return}
+  if(!confirm('Удалить товар «'+p.name+'»? Проверьте связанные обложки перед публикацией.'))return
+  redirectThemes(p)
+  work.products.splice(work.products.indexOf(p),1)
+  selected=active()[0].id;change();section()
+ }))
+}
+function editThemes(panel){
+ const t=work.themes.find(x=>x.id===theme)
+ const names=work.themes.map(x=>[x.id,x.label])
+ panel.append(field('Тема при открытии сайта',work,'theme',names),field('Показывать посетителям переключатель тем',work,'showThemes','checkbox'),el('h3','Обложка и палитра'),
+ picker('Какую тему изменить',names,theme,id=>{theme=id;section()}),field('Название темы',t,'label','text',50),
+ field('Товар на обложке',t,'product',active().map(p=>[p.id,p.name])),el('p','По умолчанию используется фото товара. Для отдельного фона выберите фотографию из группы.','m-help'),
+ photo('Загрузить фон',t,'img','Вернуть фото товара'),field('Заголовок',t,'title','area',100),field('Подпись',t,'text','area'))
+ const colors=group(...['Основной','Текст','Кнопки','Акцент','Страница','Подложка'].map((name,i)=>field(name,t.colors,i,'color')))
+ colors.classList.add('m-colors')
+ panel.append(colors,btn('Вернуть опубликованные цвета',()=>{t.colors=[...base.themes.find(x=>x.id===t.id).colors];change();section(true)}))
+}
+function editFlavours(panel){
+ panel.append(field('Показывать раздел',work,'showFlavours','checkbox'),photo('Изменить фото раздела',work,'taste'),field('Заголовок раздела',work.text,'flavours'),field('Примечание',work.text,'caution','area'))
+ work.flavours.forEach((f,i)=>{
+  panel.append(el('h3','Начинка '+(i+1)),field('Название начинки',f,'title','text',90),field('Описание начинки',f,'text','area',1000),reorder(work.flavours,f,()=>{
+   if(!confirm('Удалить начинку?'))return
+   work.flavours.splice(i,1);change();section(true)
+  }))
+ })
+ if(work.flavours.length<50)panel.append(btn('+ Добавить начинку',()=>{work.flavours.push({title:'Новая начинка',text:''});change();section(true);panel.scrollTop=panel.scrollHeight}))
+}
+function validate(){
+ if(!active().length)throw Error('Оставьте в каталоге хотя бы один открытый товар.')
+ for(const p of work.products){
+  const valid=n=>Number.isSafeInteger(n)&&n>0&&n<=9999999
+  if(!p.name.trim()||!p.img||p.name.length>90)throw Error('Проверьте название и фото товара «'+p.name+'».')
+  if(!p.sizes.every(valid)||!p.prices.every(valid)||!p.sizes.includes(p.qty)||new Set(p.sizes).size!==p.sizes.length)throw Error('Проверьте размеры и цены «'+p.name+'». Укажите целые положительные числа без повторов размеров.')
+ }
+ if(!/^\+?[\d\s()-]+$/.test(work.phone)||!/^([78]?\d{10})$/.test(work.phone.replace(/\D/g,'')))throw Error('Проверьте номер в разделе «Контакты».')
+ if(!/^https:\/\/(?:vk\.ru|vk\.com)\/[a-z\d_.-]+$/i.test(work.vk))throw Error('Укажите ссылку на группу вида https://vk.ru/адрес.')
+ for(const [k,v] of Object.entries(work.text))if(!v.trim())throw Error('Заполните поле «'+labels[k]+'».')
+ if(work.flavours.some(f=>!f.title.trim()))throw Error('Укажите названия начинок.')
+ if(work.themes.some(t=>!t.title.trim()||!t.label.trim()||!active().some(p=>p.id===t.product)))throw Error('Проверьте названия, заголовки и товары на обложках.')
+}
+const pendingImages={}
+function safeBase(){
+ return resolve(base)
+}
+function editAccount(panel){
+ const f=el('form')
+ f.innerHTML='<h3>Смена пароля</h3><label>Текущий пароль<input name="pw" autocomplete="current-password" type="password" maxlength="150" required></label><label>Новый пароль, от 12 символов<input name="next" autocomplete="new-password" type="password" minlength="12" maxlength="150" required></label><label>Повторите новый пароль<input name="again" autocomplete="new-password" type="password" minlength="12" maxlength="150" required></label><button class="m-btn">Сменить пароль</button>'
+ f.onsubmit=e=>{
+  e.preventDefault()
+  run(async()=>{
+   if(f.elements.next.value!==f.elements.again.value)throw Error('Новые пароли не совпадают.')
+   status('Меняем пароль…')
+   const r=await request('password',{pw:f.elements.pw.value,next:f.elements.next.value})
+   session=r.token;f.reset();status('Пароль изменён. Остальные сеансы завершены.')
+  })
+ }
+ panel.append(f,el('h3','Управление черновиком'),btn('Отменить все неопубликованные правки',()=>{
+  if(!confirm('Стереть черновик на этом устройстве? Опубликованный сайт не изменится.'))return
+  clearTimeout(timer);storage('delete').catch(()=>{})
+  work=clone(base);selected=active()[0].id;theme=work.theme;uploads={};dirty=false
+  status('Восстановлена версия '+base.rev);section()
+ }),btn('Загрузить свежую версию сайта',()=>{
+  if(!dirty||confirm('После обновления черновик от старой версии нельзя будет применить. Продолжить?'))location.reload()
+ }))
+}
+function section(keep=false){
+ const panel=$('#mfields'),y=keep?panel.scrollTop:0
+ panel.replaceChildren()
+ for(const b of dialog.querySelectorAll('.mtabs button'))b.setAttribute('aria-pressed',b.textContent===tab)
+ if(tab==='Товары')editProduct(panel)
+ if(tab==='Темы')editThemes(panel)
+ if(tab==='Начинки')editFlavours(panel)
+ if(tab==='Контакты')panel.append(field('Телефон',work,'phone','tel',28),field('Ссылка на группу ВКонтакте',work,'vk','url',180),field('Город',work.text,'town'),field('Подпись над заголовком',work.text,'origin'),field('Название внизу',work.text,'footer'),field('Подпись внизу',work.text,'tagline'))
+ if(tab==='Тексты'){
+  panel.append(photo('Загрузить логотип',work,'logo','Вернуть значок конфеты'),field('Шрифт заголовков',work,'font',[['prata','Prata'],['golos','Golos Text']]),field('Сразу показывать все цены списком',work,'list','checkbox'))
+  for(const [key,name] of Object.entries(labels)){
+   if(['town','origin','footer','tagline','caution','flavours'].includes(key))continue
+   panel.append(field(name,work.text,key,['title','note','success'].includes(key)?'area':'text'))
+  }
+ }
+ if(tab==='Пароль')editAccount(panel)
+ panel.scrollTop=y
+}
+async function publish(){
+ validate()
+ if(!dirty){status('Все изменения уже опубликованы.');return}
+ clearTimeout(timer)
+ await persist()
+ const files=Object.entries(uploads).map(([path,data])=>({path,b64:data.split(',')[1]}))
+ if(files.length>20)throw Error(msgs.too_many_files)
+ const gate=$('#mfields')
+ gate.inert=true
+ status('Публикуем изменения. Дождитесь ответа сервера…')
+ try{
+  const result=await request('save',{data:work,files,base:work.rev})
+  work.rev=result.rev
+  base=clone(work);dirty=false
+  Object.assign(pendingImages,uploads)
+  uploads={}
+  await storage('delete').catch(()=>{})
+  render(safeBase(),work.theme)
+  section(true)
+  status('Версия '+base.rev+' отправлена на сайт. Обновление у посетителей может занять несколько минут.')
+ }finally{gate.inert=false}
+}
+function openPanel(){
+ dialog.className='manager'
+ dialog.innerHTML='<div class="mtop"><h2 id="masterTitle">Режим мастера</h2><button id="leave">Выйти</button><button id="try">Предпросмотр</button><button id="publish" class="btn">Опубликовать</button></div><p id="mstatus" role="status"></p><div class="mtabs"></div><div id="mfields"></div>'
+ if(!dialog.open)dialog.showModal()
+ document.querySelectorAll('#master button').forEach(b=>b.type='button')
+ for(const t of ['Товары','Темы','Начинки','Контакты','Тексты','Пароль']){
+  $('.mtabs').append(btn(t,()=>{tab=t;section()}))
+ }
+ $('#leave').onclick=logout
+ $('#try').onclick=()=>run(async()=>{
+  validate()
+  if(dirty)await persist()
+  dialog.close()
+  $('#preview').hidden=false
+  render(resolve(work),tab==='Темы'?theme:work.theme)
+  if(tab==='Товары'){
+   const p=get(selected)
+   if(p)openProduct(p)
+  }
+  window.scrollTo(0,0)
+ })
+ $('#publish').onclick=()=>run(publish)
+ status(dirty?'Черновик · посетители пока видят прежнюю версию':'На сайте версия '+base.rev)
+ section()
+}
+$('#backEdit').onclick=()=>{ $('#preview').hidden=true;openPanel() }
+$('#editor').onclick=()=>session?$('#backEdit').click():showLogin()
+dialog.addEventListener('cancel',e=>{
+ e.preventDefault()
+ if(busy)return
+ if(session)logout()
+ else{dialog.close();dialog.replaceChildren()}
+})
+window.addEventListener('pagehide',()=>{if(dirty&&work)persist()})
+if(location.hash==='#master')showLogin()
+})()

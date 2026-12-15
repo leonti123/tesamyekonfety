@@ -1,50 +1,77 @@
 const $ = s=>document.querySelector(s)
-const get = id=>products.find(p=>p.id===id)
-const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
-const unit = (p,q)=>q+' '+(p.id==='walnut'?'г':'шт.')
-const price = (p,q)=>(p.id==='winter'?'до ':'')+p.prices[p.sizes.indexOf(q)].toLocaleString('ru-RU')+' ₽'
-const caption = (p,q)=>unit(p,q)+' · '+price(p,q)
-const themes = [
- ['candy','Стандартный','mix','Шоколадное<br>ассорти','В красной коробке 16 конфет. Выберите любимые начинки и свой размер набора.'],
- ['snow','Новый год и Рождество','winter','Зимняя сказка','Шоколадные фигуры с кедровым пралине или яблоком и корицей к зимним праздникам.'],
- ['book','День знаний','medals','Медианты<br>к 1 сентября','Шоколадные медальоны с орехами и ягодами для учителя или всего класса.'],
- ['flower','8 марта','peony','Пионы<br>к 8 марта','Четыре цветка из молочного шоколада в одной коробке. Начинку можно выбрать.'],
- ['star','23 февраля','nuts','Орешки<br>к 23 февраля','Под шоколадной скорлупкой грецкий орех и мягкий сливочный ганаш.']
-]
-let drafts={}
-const key='tesamyekonfety-v1'
-try{drafts=JSON.parse(localStorage.getItem(key))||{}}catch{}
-const copy=p=>drafts[p.id]||descriptions[p.id]||p
+let site=window.SITE_DATA, products, themes, currentTheme
+const get=id=>products.find(p=>p.id===id)
+const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const unit=(p,q)=>q+' '+p.unit
+const price=(p,q)=>(p.prefix?p.prefix+' ':'')+p.prices[p.sizes.indexOf(q)].toLocaleString('ru-RU')+' ₽'
+const caption=(p,q)=>unit(p,q)+' · '+price(p,q)
+const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 function setTheme(index){
- const [id,label,product,title,text]=themes[index],p=get(product)
- document.body.dataset.theme=id
- $('.cover').src=photos[p.id]
+ const t=themes[index],p=get(t.product)
+ currentTheme=t.id
+ document.body.dataset.theme=t.id
+ ;['deep','ink','action','gold','paper','soft'].forEach((key,i)=>document.body.style.setProperty('--'+key,t.colors[i]))
+ $('.cover').src=t.img||p.img
  $('.cover').alt=p.name
- $('.origin').innerHTML=icon(id)+'Ручная работа в Твери'
- $('h1').innerHTML=title
- $('#subtitle').textContent=text
+ $('.origin').innerHTML=icon(t.id)+escapeText(site.text.origin)
+ $('h1').textContent=t.title
+ $('#subtitle').textContent=t.text
  $('#featured').innerHTML=caption(p,p.qty)+icon('open')
  $('#featured').setAttribute('aria-label',p.name+', '+caption(p,p.qty))
  $('#featured').onclick=()=>openProduct(p)
  Array.from($('#themes').children).forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
 }
-themes.forEach(([id,label],i)=>{
- const btn=document.createElement('button')
- btn.innerHTML=icon(id)+'<span>'+label+'</span>'
- btn.onclick=()=>{
-  setTheme(i)
-  if(location.protocol.startsWith('http')){
+function render(data,theme){
+ site=data
+ const t=data.text
+ products=data.products.filter(p=>!p.hidden)
+ themes=data.themes
+ document.title=t.title
+ const set=(sel,k)=>$(sel).textContent=t[k]
+ $('.brand').innerHTML=(data.logo?'<img alt="" src="'+escapeText(data.logo)+'">':icon('candy'))+escapeText(t.brand)
+ const link=$('.vk')
+ link.href=data.vk
+ link.innerHTML=escapeText(t.vkLabel)+icon('open')
+ document.body.style.setProperty('--serif',data.font==='prata'?'Prata,Georgia,serif':'"Golos Text",Arial,sans-serif')
+ const nav=document.querySelectorAll('nav a')
+ ;[t.navPrice,t.navFlavours,t.navContacts].forEach((x,i)=>nav[i].textContent=x)
+ nav[1].hidden=$('#flavours').hidden=!data.showFlavours
+ $('.themes').hidden=!data.showThemes
+ $('#themes').replaceChildren()
+ themes.forEach(({id,label},i)=>{
+  const btn=document.createElement('button')
+  btn.innerHTML=icon(id)+'<span>'+escapeText(label)+'</span>'
+  btn.onclick=()=>{
+   setTheme(i)
    const url=new URL(location.href)
-   if(i)url.searchParams.set('theme',id)
-   else url.searchParams.delete('theme')
+   url.searchParams.set('theme',id)
    history.replaceState(null,'',url)
   }
- }
- $('#themes').append(btn)
-})
-setTheme(Math.max(0,themes.findIndex(t=>t[0]===new URLSearchParams(location.search).get('theme'))))
-$('#zoom img').src=photos.mix
-$('#tastes').src=photos.taste
+  $('#themes').append(btn)
+ })
+ const id=theme||(data.showThemes&&new URLSearchParams(location.search).get('theme'))||site.theme
+ setTheme(Math.max(0,themes.findIndex(t=>t.id===id)))
+ $('#zoom img').src=products[0].img
+ $('#tastes').src=data.taste
+ $('#tastes').alt=t.flavours
+ set('.actions .btn','show')
+ $('.pdf').innerHTML=icon('down')+escapeText(t.pdf)+' <small>PDF</small>'
+ set('.heading h2','heading')
+ for(const k of ['grid','list'])$('#'+k).lastChild.nodeValue=t[k]
+ $('.after a').innerHTML=icon('down')+escapeText(t.download)
+ set('#flavours h2','flavours')
+ $('dl').innerHTML=data.flavours.map(f=>'<dt>'+escapeText(f.title)+'</dt><dd>'+escapeText(f.text)+'</dd>').join('')
+ set('#flavours p','caution')
+ set('footer h2','footer')
+ set('footer p','tagline')
+ $('footer a').textContent=data.phone
+ $('footer a').href='tel:'+data.phone.replace(/[^+0-9]/g,'')
+ set('#ask','ask')
+ set('#qtitle','qtitle')
+ for(const k of ['name','phone','comment'])form.elements[k].parentNode.firstChild.nodeValue=t[k]
+ set('#lead button','send')
+ draw(data.list)
+}
 function draw(rows){
  $('#grid').setAttribute('aria-pressed',!rows)
  $('#list').setAttribute('aria-pressed',rows)
@@ -53,17 +80,17 @@ function draw(rows){
  for(const p of products){
   const btn=document.createElement('button')
   btn.className='card'
-  const cost=p.id==='winter'?'до 1 000 ₽':p.sizes.length>1?'от '+price(p,p.sizes[0]):caption(p,p.qty)
+  const pick=p.prefix==='до'?Math.max(...p.prices):Math.min(...p.prices)
+  const cost=p.sizes.length===1?caption(p,p.qty):(p.prefix?'':'от ')+price(p,p.sizes[p.prices.indexOf(pick)])
   const matrix=p.sizes.map(q=>'<span>'+unit(p,q)+'<b>'+price(p,q)+'</b></span>').join('')
-  btn.innerHTML='<span class="frame"><img alt="" src="'+photos[p.id]+'"></span><span class="label">'+p.name+icon('open')+'</span>'+(rows?'<span class="matrix">'+matrix+'</span>':'<span class="cost">'+cost+'</span>')
+  btn.innerHTML='<span class="frame"><img alt="" src="'+escapeText(p.img)+'"></span><span class="label">'+escapeText(p.name)+icon('open')+'</span>'+(rows?'<span class="matrix">'+matrix+'</span>':'<span class="cost">'+cost+'</span>')
   btn.onclick=()=>openProduct(p)
   $('#items').append(btn)
  }
 }
 $('#grid').onclick=()=>draw(false)
 $('#list').onclick=()=>draw(true)
-draw(false)
-document.querySelectorAll('dialog').forEach(d=>{
+document.querySelectorAll('dialog:not(#master)').forEach(d=>{
  d.querySelector('.close').onclick=()=>d.close()
  d.addEventListener('click',e=>{
   const r=d.getBoundingClientRect()
@@ -72,14 +99,14 @@ document.querySelectorAll('dialog').forEach(d=>{
 })
 function openProduct(p){
  let q=p.qty
- $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt="'+p.name+'" src="'+photos[p.id]+'"><span>'+icon("open")+'</span></button><div class="info"><h2 id="productTitle">'+p.name+'</h2><p id="description"></p><p><strong>Состав и начинка</strong><br><span id="ingredients"></span></p><small>На фото пример оформления. Полный состав уточните при заказе.</small><div class="sizes" role="group" aria-label="Размер набора"></div><div class="total" aria-live="polite"></div><button id="jpg" class="btn">'+icon('down')+'Скачать фото с ценой</button><button id="enquire">Спросить о наборе</button></div>'
+ $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt="'+escapeText(p.name)+'" src="'+escapeText(p.img)+'"><span>'+icon("open")+'</span></button><div class="info"><h2 id="productTitle">'+escapeText(p.name)+'</h2><p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><div class="sizes" role="group" aria-label="Размер набора"></div><div class="total" aria-live="polite"></div><button id="jpg" class="btn">'+icon('down')+''+escapeText(site.text.jpg)+'</button><button id="enquire">'+escapeText(site.text.enquire)+'</button></div>'
  $('.photo').onclick=()=>{
-  $('#zoom img').src=photos[p.id]
+  $('#zoom img').src=p.img
   $('#zoom img').alt=p.name
   $('#zoom').showModal()
  }
- $('#description').textContent=copy(p).description
- $('#ingredients').textContent=copy(p).ingredients
+ $('#description').textContent=p.description
+ $('#ingredients').textContent=p.ingredients
  function select(n){
   q=n
   Array.from($('.sizes').children).forEach((b,i)=>b.setAttribute('aria-pressed',p.sizes[i]===q))
@@ -119,13 +146,13 @@ async function savePhoto(p,q){
  ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--deep').trim()
  ctx.textAlign='center'
  ctx.font='44px "Golos Text"'
- ctx.fillText('ТеСамыеКонфеты  ·  Тверь',540,h+70)
+ ctx.fillText(site.text.brand+'  ·  '+site.text.town,540,h+70,1000)
  ctx.font='68px Prata'
  ctx.fillText(p.name,540,h+170,1000)
  ctx.font='600 64px "Golos Text"'
  ctx.fillText(caption(p,q),540,h+258)
  ctx.font='35px "Golos Text"'
- ctx.fillText('Пример оформления   ·   vk.ru/tesamyekonfety',540,h+334)
+ ctx.fillText(site.text.jpgNote+'   ·   '+site.vk.slice(8),540,h+334,1000)
  download(c.toDataURL('image/jpeg',.91),p.id+'-'+q+'.jpg')
 }
 function ask(subject){
@@ -135,7 +162,7 @@ function ask(subject){
  $('#question').showModal()
  $('#question').scrollTop=0
 }
-$('#ask').onclick=()=>ask('Вопрос о конфетах')
+$('#ask').onclick=()=>ask(site.text.general)
 const form=$('#lead')
 form.onsubmit=async e=>{
  e.preventDefault()
@@ -146,7 +173,7 @@ form.onsubmit=async e=>{
  function invalid(field,message){status.textContent=message;form.elements[field].focus()}
  if(!/\p{L}/u.test(name)||name.length<2)return invalid('name','Укажите имя.')
  if(!/^\+?[\d\s()-]+$/.test(phone)||!/^([78]?\d{10})$/.test(phone.replace(/\D/g,'')))return invalid('phone','Укажите номер с кодом города или оператора.')
- const data={site:location.hostname,name,phone,details:'Макет tesamyekonfety, '+$('#subject').textContent+', оформление '+themes.find(t=>t[0]===document.body.dataset.theme)[1],comment:value('comment'),website:value('website')}
+ const data={site:location.hostname,name,phone,details:'Макет tesamyekonfety, '+$('#subject').textContent.replace(/\s+/g,' ')+', оформление '+themes.find(t=>t.id===currentTheme).label.replace(/\s+/g,' '),comment:value('comment'),website:value('website')}
  button.disabled=true
  status.textContent='Отправляем…'
  try{
@@ -154,38 +181,9 @@ form.onsubmit=async e=>{
   if(!r.ok||!(await r.json()).ok)throw Error()
   form.reset()
   form.hidden=true
-  status.textContent='Спасибо, заявка принята!'
+  status.textContent=site.text.success
  }catch{
-  status.textContent='Не удалось отправить. Попробуйте ещё раз или позвоните по номеру +7 910 833-36-27.'
+  status.textContent='Не удалось отправить. Попробуйте ещё раз или позвоните по номеру '+site.phone+'.'
  }finally{button.disabled=false}
 }
-const choose=$('#choose')
-products.forEach(p=>choose.add(new Option(p.name,p.id)))
-function populate(){
- const c=copy(get(choose.value))
- $('#desc').value=c.description
- $('#ing').value=c.ingredients
- $('#saved').textContent=''
-}
-choose.onchange=populate
-$('#editor').onclick=()=>{populate();$('#edit').showModal()}
-function persist(message){
- try{localStorage.setItem(key,JSON.stringify(drafts));$('#saved').textContent=message}
- catch{$('#saved').textContent='Браузер блокирует сохранение. Скачайте файл до закрытия страницы.'}
-}
-$('#change').onsubmit=e=>{
- e.preventDefault()
- const description=$('#desc').value.trim(),ingredients=$('#ing').value.trim()
- if(!description||!ingredients){$('#saved').textContent='Заполните оба поля.';return}
- drafts[choose.value]={description,ingredients}
- persist('Сохранено в этом браузере. Откройте карточку, чтобы увидеть изменения.')
-}
-$('#restore').onclick=()=>{
- delete drafts[choose.value]
- populate()
- persist('Исходный текст восстановлен.')
-}
-$('#export').onclick=()=>{
- const data=JSON.stringify({...descriptions,...drafts},null,2)
- download('data:text/javascript;charset=utf-8,'+encodeURIComponent('const descriptions = '+data+';\n'),'descriptions.js')
-}
+render(site)

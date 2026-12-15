@@ -1,0 +1,67 @@
+[hidden]{display:none!important}
+.brand img{width:50px;height:50px;object-fit:contain}
+.brand,nav,.card .label,h1,h2,.message,.split,footer .wrap,.themes button,.btn,.pdf{overflow-wrap:anywhere;min-width:0}
+header.wrap{height:auto;min-height:83px;gap:14px;padding-block:10px}
+header .brand{max-width:48%}
+h1,.info p,dd,#subtitle{white-space:pre-line}
+.matrix{min-width:0;overflow-wrap:anywhere}
+#master{font:16px/1.45 "Golos Text",Arial,sans-serif;background:#fffaf6;color:#351620;--deep:#730c24;--action:#991330;--line:#dac8c9;--serif:Prata,Georgia,serif}
+#master.manager[open]{width:min(935px,96%);height:min(890px,95dvh);max-height:95dvh;display:flex;flex-direction:column;padding:0;overflow:hidden}
+#master.waiting{cursor:progress}
+#master.waiting button,#master.waiting input,#master.waiting select,#master.waiting textarea{pointer-events:none;opacity:.65}
+#master.waiting #mfields{pointer-events:none}
+#master button{line-height:1.25}
+.mtop,.mtabs,.m-row,.m-photo{display:flex;align-items:center;gap:12px}
+.mtop{padding:18px 26px 8px;gap:18px}
+.mtop .btn{width:auto;padding:12px 18px;min-height:46px}
+.mtop h2{flex:1;font-size:26px;padding:0}
+#leave{font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#try{font-weight:500;color:var(--deep)}
+#mstatus{padding-top:12px;font-size:14px;color:#245445;overflow-wrap:anywhere}
+.manager #mstatus{padding:6px 26px 12px}
+#master #mstatus.bad{color:#a41627;font-weight:600}
+.mtabs{padding:0 24px;flex-shrink:0;gap:6px;background:#f4e4de;flex-wrap:wrap}
+.mtabs button{background:transparent;border:none;border-radius:0;padding:13px 15px}
+.mtabs button[aria-pressed=true]{color:var(--deep);font-weight:600;box-shadow:inset 0 -3px var(--deep)}
+#mfields{min-height:0;overflow:auto;padding:14px 28px 40px;overscroll-behavior:contain}
+#mfields h3{margin:24px 0 8px;font-size:23px}
+#mfields input:not([type=hidden]),#mfields textarea,#mfields select{background:white;margin-bottom:0;font-weight:400}
+#mfields input[type=checkbox],#mfields input[type=radio]{width:21px;height:21px;accent-color:var(--action);flex:none;margin:0}
+#mfields input[type=color]{height:52px;padding:4px}
+.m-btn{border:1px solid var(--line);border-radius:8px;min-height:43px;padding:9px 14px;background:white;color:var(--deep);font-weight:500}
+.m-row{flex-wrap:wrap;align-items:end;margin:15px 0}
+.m-row label{flex:1;min-width:0;margin:0}
+.m-row.m-size{display:grid;grid-template-columns:22px 1fr 1.4fr 44px;gap:12px}
+.m-row.m-size label{font-size:14px}
+#mfields .m-size input[type=radio]{margin-bottom:12px}
+.m-photo{margin-top:20px;flex-wrap:wrap}
+.m-photo img{width:96px;height:96px;border-radius:10px}
+.m-help{font-size:14px;color:#65474c;margin-top:12px}
+.m-check{display:flex;align-items:center;gap:10px;margin:20px 0}
+.m-btn.danger{margin-left:auto;color:#ad1737}
+.m-colors{display:grid;grid-template-columns:repeat(3,1fr)}
+#mfields>.m-btn{margin:8px 8px 4px 0}
+#preview,#progress{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:5;box-shadow:0 0 0 3px #fff,0 6px 28px #0003;border-radius:8px;background:#fffaf6;color:#351620;text-align:center}
+#preview .btn{white-space:nowrap}
+#progress{padding:14px 22px}
+#master button:disabled{opacity:.5;cursor:default}
+@media(max-width:800px){
+#master.manager[open]{border-radius:0;max-height:100dvh;height:100dvh;width:100%;max-width:100%}
+.mtop{padding:14px 15px 6px;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}
+.mtop h2{font-size:18px;white-space:nowrap}
+.mtop .btn{width:100%;min-height:42px}
+#leave{justify-self:end;padding:6px}
+#try{min-height:42px;border:1px solid var(--line);border-radius:8px}
+.mtabs{display:grid;grid-template-columns:repeat(3,1fr);padding:0;gap:0}
+.mtabs button{padding:11px 2px;font-size:14px;min-height:41px}
+.manager #mstatus{font-size:13px;padding:5px 15px 8px}
+#mfields{padding:4px 16px 70px}
+.m-btn{font-size:14px;padding:8px 12px}
+.m-row:first-child label{flex-basis:100%}
+.m-colors label{font-size:13px}
+}
+@media(max-width:700px){
+header.wrap{min-height:64px;gap:6px}
+header .brand{max-width:71%}
+.brand img{width:31px;height:31px}
+}

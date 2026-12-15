@@ -7,7 +7,8 @@
 <link rel="preload" href="fonts/prata-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/faces.css"><link rel="stylesheet" href="style.css">
-<script defer src="photos.js"></script><script defer src="catalog.js"></script><script defer src="descriptions.js"></script><script defer src="lead.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="master.css">
+<script>document.write('<script defer src="data.js?v='+Math.floor(Date.now()/60000)+'"><\/script>')</script><script defer src="lead.js"></script><script defer src="app.js?v=2"></script><script defer src="price.js"></script><script defer src="master.js"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -27,13 +28,13 @@
 <section class="hero"><img class="cover" alt="" fetchpriority="high"><div class="wrap inner">
 <div class="message"><div class="origin"><svg><use href="#candy"/></svg>Ручная работа в Твери</div>
 <h1></h1><p id="subtitle"></p>
-<div class="actions"><a class="btn light" href="#price">Смотреть цены</a><a class="pdf" href="price.pdf" download="ТеСамыеКонфеты.pdf"><svg><use href="#down"/></svg>Скачать прайс <small>PDF</small></a></div></div>
+<div class="actions"><a class="btn light" href="#price">Смотреть цены</a><a class="pdf" href="#price" data-pdf><svg><use href="#down"/></svg>Скачать прайс <small>PDF</small></a></div></div>
 <button id="featured"></button></div></section>
 <div class="themes" aria-label="Оформление витрины" role="group"><div class="wrap" id="themes"></div></div>
 <section class="wrap section" id="price">
 <div class="heading"><h2>Прайс на конфеты</h2><div class="switch"><button id="grid" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>Фото</button><button id="list" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 4h16M2 10h16M2 16h16"/></svg>Все цены</button></div></div>
 <div id="items"></div>
-<div class="after"><a class="btn" href="price.pdf" download="ТеСамыеКонфеты.pdf"><svg><use href="#down"/></svg>Скачать весь прайс в PDF</a></div>
+<div class="after"><a class="btn" href="#price" data-pdf><svg><use href="#down"/></svg>Скачать весь прайс в PDF</a></div>
 </section>
 <section id="flavours"><div class="wrap split"><img id="tastes" alt="Конфеты с ягодной крошкой, орехами и шоколадной глазурью"><div><h2>Что внутри?</h2>
 <dl><dt>Пралине</dt><dd>Кедровый орех, миндаль или кешью.</dd>
@@ -43,7 +44,7 @@
 </main>
 <footer id="contacts"><div class="wrap"><div><h2>ТеСамыеКонфеты</h2><p>Тверь · Конфеты ручной работы</p></div>
 <a href="tel:+79108333627">+7 910 833-36-27</a><button class="btn light" id="ask">Задать вопрос</button>
-<button id="editor">Редактор описаний · демо</button></div></footer>
+<button id="editor">Вход для мастера</button></div></footer>
 <dialog id="product" aria-labelledby="productTitle"><button class="close" aria-label="Закрыть">×</button><div id="detail"></div></dialog>
 <dialog id="zoom" aria-label="Фото крупно"><button class="close" aria-label="Закрыть фото">×</button><img alt=""></dialog>
 <dialog id="question" aria-labelledby="qtitle"><button class="close" aria-label="Закрыть">×</button><h2 id="qtitle">Задать вопрос</h2><p id="subject"></p>
@@ -54,8 +55,7 @@
 <label>Ваш вопрос<textarea name="comment" rows="3" maxlength="450"></textarea></label>
 <input name="website" type="hidden" value="">
 <button class="btn" type="submit">Отправить тестовую заявку</button></form><p id="status" role="status"></p></dialog>
-<dialog id="edit" aria-labelledby="etitle"><button class="close" aria-label="Закрыть">×</button><h2 id="etitle">Редактор описаний</h2><p class="notice">В демо изменения видны только в этом браузере. Для публикации передайте разработчику файл с правками.</p>
-<form id="change"><label>Конфеты<select id="choose"></select></label><label>Описание<textarea id="desc" required maxlength="350" rows="3"></textarea></label><label>Состав или начинка<textarea id="ing" required maxlength="350" rows="3"></textarea></label>
-<button class="btn">Сохранить в браузере</button></form><p role="status" id="saved"></p>
-<button id="export">Скачать файл с правками</button><button id="restore">Вернуть исходный текст товара</button></dialog>
+<dialog id="master" aria-labelledby="masterTitle"></dialog>
+<div id="preview" hidden><button type="button" class="btn" id="backEdit">Вернуться в редактор</button></div>
+<div role="status" id="progress" hidden></div>
 </body></html>
