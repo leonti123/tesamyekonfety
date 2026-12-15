@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ТеСамыеКонфеты · Шоколад ручной работы в Твери</title>
+<link rel="preload" href="fonts/prata-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/faces.css"><link rel="stylesheet" href="style.css">
+<script defer src="photos.js"></script><script defer src="catalog.js"></script><script defer src="descriptions.js"></script><script defer src="lead.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="candy" viewBox="0 0 48 48"><g transform="rotate(-32 24 24)"><path d="M14 19 3 12l2 8-3 4 3 4-2 8 11-7m20 0 11 7-2-8 3-4-3-4 2-8-11 7M7 23l6 1m22 0 6-1"/><circle cx="24" cy="24" r="11.6"/><path d="M15 31q9-2 11-18m-5 22q10-4 11-19"/></g></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="open" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="snow" viewBox="0 0 48 48"><path d="M24 2v44M5 13l38 22M5 35l38-22M17 7l7 6 7-6M17 41l7-6 7 6M6 22l9-3-2-9m22 28-2-9 9-3M6 26l9 3-2 9m22-28-2 9 9 3"/></symbol>
+<symbol id="book" viewBox="0 0 48 48"><path d="M24 13Q14 6 4 9v28q9-3 20 4 11-7 20-4V9Q34 6 24 13v28M10 17l8 2m-8 6 8 2m12-8 8-2m-8 10 8-2"/></symbol>
+<symbol id="flower" viewBox="0 0 48 48"><path d="M24 46V30C9 29 8 19 8 6q9 2 16 15Q30 9 40 6q0 24-16 24M16 9l8-7 8 7M24 44Q9 44 5 32q15 0 19 12Zm0 0q15 0 19-12-15 0-19 12Z"/></symbol>
+<symbol id="star" viewBox="0 0 48 48"><path d="m24 3 6 14 15 1-12 10 4 16-13-9-13 9 4-16L3 18l15-1Z"/></symbol>
+</defs></svg>
+<div class="demo">Демонстрационная версия сайта</div>
+<header class="wrap"><div class="brand"><svg><use href="#candy"/></svg>ТеСамыеКонфеты</div>
+<nav><a href="#price">Прайс</a><a href="#flavours">Начинки</a><a href="#contacts">Контакты</a></nav>
+<a class="vk" href="https://vk.ru/tesamyekonfety" target="_blank" rel="noopener">ВКонтакте <svg><use href="#open"/></svg></a></header>
+<main>
+<section class="hero"><img class="cover" alt="" fetchpriority="high"><div class="wrap inner">
+<div class="message"><div class="origin"><svg><use href="#candy"/></svg>Ручная работа в Твери</div>
+<h1></h1><p id="subtitle"></p>
+<div class="actions"><a class="btn light" href="#price">Смотреть цены</a><a class="pdf" href="price.pdf" download="ТеСамыеКонфеты.pdf"><svg><use href="#down"/></svg>Скачать прайс <small>PDF</small></a></div></div>
+<button id="featured"></button></div></section>
+<div class="themes" aria-label="Оформление витрины" role="group"><div class="wrap" id="themes"></div></div>
+<section class="wrap section" id="price">
+<div class="heading"><h2>Прайс на конфеты</h2><div class="switch"><button id="grid" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>Фото</button><button id="list" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 4h16M2 10h16M2 16h16"/></svg>Все цены</button></div></div>
+<div id="items"></div>
+<div class="after"><a class="btn" href="price.pdf" download="ТеСамыеКонфеты.pdf"><svg><use href="#down"/></svg>Скачать весь прайс в PDF</a></div>
+</section>
+<section id="flavours"><div class="wrap split"><img id="tastes" alt="Конфеты с ягодной крошкой, орехами и шоколадной глазурью"><div><h2>Что внутри?</h2>
+<dl><dt>Пралине</dt><dd>Кедровый орех, миндаль или кешью.</dd>
+<dt>Фруктовый конфитюр</dt><dd>Малина, вишня, клубника, манго, кокос, киви или яблоко с корицей.</dd>
+<dt>Двойные начинки</dt><dd>Кокос с апельсином, апельсин с шоколадом, арахис с гималайской солью. Сливочные сочетания с малиной, бананом или манго и маракуйей.</dd></dl>
+<p>Если у вас есть аллергия, уточните полный состав и возможные следы аллергенов до заказа.</p></div></div></section>
+</main>
+<footer id="contacts"><div class="wrap"><div><h2>ТеСамыеКонфеты</h2><p>Тверь · Конфеты ручной работы</p></div>
+<a href="tel:+79108333627">+7 910 833-36-27</a><button class="btn light" id="ask">Задать вопрос</button>
+<button id="editor">Редактор описаний · демо</button></div></footer>
+<dialog id="product" aria-labelledby="productTitle"><button class="close" aria-label="Закрыть">×</button><div id="detail"></div></dialog>
+<dialog id="zoom" aria-label="Фото крупно"><button class="close" aria-label="Закрыть фото">×</button><img alt=""></dialog>
+<dialog id="question" aria-labelledby="qtitle"><button class="close" aria-label="Закрыть">×</button><h2 id="qtitle">Задать вопрос</h2><p id="subject"></p>
+<p class="notice">Демо-форма. Тестовую заявку получит Леонтий, разработчик сайта. Для заказа свяжитесь с кондитерской по телефону.</p>
+<form id="lead" novalidate>
+<label>Имя<input required name="name" maxlength="60" autocomplete="given-name"></label>
+<label>Телефон<input type="tel" name="phone" required maxlength="24" autocomplete="tel" placeholder="+7 (___) ___-__-__"></label>
+<label>Ваш вопрос<textarea name="comment" rows="3" maxlength="450"></textarea></label>
+<input name="website" type="hidden" value="">
+<button class="btn" type="submit">Отправить тестовую заявку</button></form><p id="status" role="status"></p></dialog>
+<dialog id="edit" aria-labelledby="etitle"><button class="close" aria-label="Закрыть">×</button><h2 id="etitle">Редактор описаний</h2><p class="notice">В демо изменения видны только в этом браузере. Для публикации передайте разработчику файл с правками.</p>
+<form id="change"><label>Конфеты<select id="choose"></select></label><label>Описание<textarea id="desc" required maxlength="350" rows="3"></textarea></label><label>Состав или начинка<textarea id="ing" required maxlength="350" rows="3"></textarea></label>
+<button class="btn">Сохранить в браузере</button></form><p role="status" id="saved"></p>
+<button id="export">Скачать файл с правками</button><button id="restore">Вернуть исходный текст товара</button></dialog>
+</body></html>
