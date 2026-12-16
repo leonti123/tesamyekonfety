@@ -65,3 +65,11 @@ header.wrap{min-height:64px;gap:6px}
 header .brand{max-width:71%}
 .brand img{width:31px;height:31px}
 }
+.m-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}
+.m-shot{border:1px solid var(--line);border-radius:10px;padding:6px;background:white;display:grid;gap:6px}
+.m-shot.m-main{box-shadow:0 0 0 3px var(--action)}
+.m-shot img{aspect-ratio:1/1;border-radius:6px}
+.m-shot .m-row{margin:0;flex-wrap:nowrap;gap:4px}
+.m-shot .m-btn{min-height:36px;padding:4px 8px;font-size:14px}
+.m-shot .m-btn.danger{margin-left:auto}
+@media(max-width:800px){.mtabs{grid-template-columns:repeat(4,1fr)}.m-shots{grid-template-columns:repeat(2,1fr)}}

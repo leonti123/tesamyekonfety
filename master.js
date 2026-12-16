@@ -2,12 +2,12 @@
 'use strict'
 const api='https://script.google.com/macros/s/AKfycbx3PS9D_vw5YpCTe67yNADrq2zoIDgubMO2mKoLrqiocxE5Cr7VIAX9BTRUy6iu6qoi/exec'
 const dialog=$('#master'),original=window.SITE_DATA
-const labels={title:'Заголовок вкладки',brand:'Название в шапке',town:'Город на фото',origin:'Подпись над заголовком',navPrice:'Меню · прайс',navFlavours:'Меню · начинки',navContacts:'Меню · контакты',vkLabel:'Кнопка ВКонтакте',show:'Переход к прайсу',pdf:'Скачать прайс',heading:'Заголовок прайса',grid:'Режим фото',list:'Режим списка',download:'Кнопка под каталогом',flavours:'Заголовок начинок',caution:'Примечание под начинками',footer:'Название внизу',tagline:'Подпись внизу',ask:'Кнопка вопроса',ingredient:'Заголовок состава',note:'Примечание в карточке и прайсе',jpg:'Кнопка скачивания фото',jpgNote:'Подпись на фотографии',enquire:'Вопрос в карточке',qtitle:'Заголовок формы',general:'Тема вопроса',name:'Поле имени',phone:'Поле телефона',comment:'Поле вопроса',send:'Кнопка отправки',success:'Ответ после отправки'}
+const labels={title:'Заголовок вкладки',brand:'Название в шапке',town:'Город на фото',origin:'Подпись над заголовком',navPrice:'Меню · прайс',navFlavours:'Меню · начинки',navContacts:'Меню · контакты',vkLabel:'Кнопка ВКонтакте',show:'Переход к прайсу',pdf:'Скачать прайс',heading:'Заголовок прайса',grid:'Режим фото',list:'Режим списка',download:'Кнопка под каталогом',flavours:'Заголовок начинок',caution:'Примечание под начинками',footer:'Название внизу',tagline:'Подпись внизу',ask:'Кнопка вопроса',ingredient:'Заголовок состава',note:'Примечание в карточке и прайсе',jpg:'Кнопка скачивания фото',jpgNote:'Подпись на фотографии',enquire:'Вопрос в карточке',qtitle:'Заголовок формы',general:'Тема вопроса',name:'Поле имени',phone:'Поле телефона',comment:'Поле вопроса',send:'Кнопка отправки',success:'Ответ после отправки',gallery:'Кнопка галереи',order:'Кнопка заказа внизу',otitle:'Заголовок формы заказа',ocomment:'Поле в форме заказа',ogeneral:'Тема заказа',info:'Заголовок «Информация» внизу'}
 const msgs={bad_password:'Неверный пароль.',auth:'Войдите снова. Черновик останется в этом браузере.',locked:'Слишком много попыток. Попробуйте через 15 минут.',weak:'Новый пароль должен отличаться от текущего и содержать от 12 символов.',no_gh_token:'Публикация ещё не настроена.',access:'Проверьте права публикации на GitHub.',bad_data:'Проверьте заполнение полей и цены.',bad_file:'Не удалось сохранить фото. Выберите его повторно.',busy:'Другая публикация ещё выполняется. Повторите чуть позже.',too_big:'Слишком большой объём текста.',too_many_files:'Загрузите до 20 фото за одну публикацию.',conflict:'Сайт уже изменился с другого устройства. Сохраните нужный текст и загрузите свежую версию. Правки на сайте не затронуты.',server:'Не удалось записать изменения. Проверьте сайт через минуту и попробуйте снова.'}
-let session='',work,base=structuredClone(original),tab='Товары',selected,theme,uploads={},busy=false,dirty=false
+let album,armed='',session='',work,base=structuredClone(original),tab='Товары',selected,theme,uploads={},busy=false,dirty=false
 let db,chain=Promise.resolve(),timer
 const active=()=>work.products.filter(x=>!x.hidden)
-const photoPaths=d=>[d.logo,d.taste,...d.themes.map(t=>t.img),...d.products.map(p=>p.img)].filter(Boolean)
+const photoPaths=d=>[d.logo,d.taste,...d.themes.map(t=>t.img),...d.products.map(p=>p.img),...(d.albums||[]).flatMap(a=>[a.cover,...a.photos])].filter(Boolean)
 const image=path=>uploads[path]||pendingImages[path]||path
 const newId=()=>crypto.randomUUID().replaceAll('-','')
 const clone=d=>structuredClone(d)
@@ -16,6 +16,7 @@ function resolve(d){
  result.logo=image(result.logo)
  result.taste=image(result.taste)
  for(const x of [...result.products,...result.themes])x.img=image(x.img)
+ for(const a of result.albums||[]){a.cover=image(a.cover);a.photos=a.photos.map(image)}
  return result
 }
 async function request(a,data={}){
@@ -88,7 +89,7 @@ function showLogin(){
    let saved
    try{saved=await storage('get')}catch{}
    work=clone(base);uploads={};dirty=false
-   if(saved?.work?.rev===base.rev){work=saved.work;uploads=saved.uploads;dirty=true}
+   if(saved?.work?.rev===base.rev&&saved.work.albums&&saved.work.info){work=saved.work;uploads=saved.uploads;dirty=true}
    selected=work.products[0].id;theme=work.theme
    openPanel()
    if(saved&&saved.work.rev!==base.rev)status('Открыта актуальная версия. Локальный черновик от другой версии не применён.',true)
@@ -104,6 +105,7 @@ function logout(){
  dialog.close()
  dialog.replaceChildren()
  $('#preview').hidden=true
+ document.body.classList.remove('mastering')
  render(safeBase())
 }
 function el(tag,content,cls){
@@ -265,12 +267,81 @@ function validate(){
   if(!p.sizes.every(valid)||!p.prices.every(valid)||!p.sizes.includes(p.qty)||new Set(p.sizes).size!==p.sizes.length)throw Error('Проверьте размеры и цены «'+p.name+'». Укажите целые положительные числа без повторов размеров.')
  }
  if(!/^\+?[\d\s()-]+$/.test(work.phone)||!/^([78]?\d{10})$/.test(work.phone.replace(/\D/g,'')))throw Error('Проверьте номер в разделе «Контакты».')
- if(!/^https:\/\/(?:vk\.ru|vk\.com)\/[a-z\d_.-]+$/i.test(work.vk))throw Error('Укажите ссылку на группу вида https://vk.ru/адрес.')
+ if(work.showVk!==false&&!/^https:\/\/(?:vk\.ru|vk\.com)\/[a-z\d_.-]+$/i.test(work.vk))throw Error('Укажите ссылку на группу вида https://vk.ru/адрес.')
  for(const [k,v] of Object.entries(work.text))if(!v.trim())throw Error('Заполните поле «'+labels[k]+'».')
+ for(const a of work.albums)if(!a.title.trim())throw Error('Укажите название каждого альбома в галерее.')
+ if(work.albums.reduce((n,a)=>n+a.photos.length,0)>200)throw Error('В галерее можно хранить до 200 фото.')
+ for(const x of work.info)if(!x.title.trim())throw Error('Укажите заголовок страницы в разделе «Информация».')
  if(work.flavours.some(f=>!f.title.trim()))throw Error('Укажите названия начинок.')
  if(work.themes.some(t=>!t.title.trim()||!t.label.trim()||!active().some(p=>p.id===t.product)))throw Error('Проверьте названия, заголовки и товары на обложках.')
 }
 const pendingImages={}
+function editGallery(panel){
+ work.albums=work.albums||[]
+ const list=work.albums
+ const a=list.find(x=>x.id===album)||list[0]
+ album=a?.id
+ const create=btn('+ Новый альбом',()=>{
+  if(list.length>=30){status('В галерее уже 30 альбомов.',true);return}
+  const item={id:'a'+newId().slice(0,12),title:'Новый альбом',cover:'',photos:[]}
+  list.push(item);album=item.id;change();section()
+ })
+ panel.append(el('p','Альбомы видны посетителям по кнопке «Галерея» рядом с прайсом. Пустые альбомы не показываются.','m-help'))
+ if(!a){panel.append(create);return}
+ panel.append(group(picker('Альбом',list.map(x=>[x.id,x.title+' · '+x.photos.length+' фото']),album,id=>{album=id;armed='';section()}),create))
+ panel.append(field('Название альбома',a,'title','text',90))
+ const input=el('input')
+ input.type='file';input.accept='image/jpeg,image/png,image/webp';input.multiple=true;input.hidden=true
+ input.onchange=()=>run(async()=>{
+  const files=[...input.files]
+  if(a.photos.length+files.length>200)throw Error('В альбоме слишком много фото.')
+  let n=0
+  for(const f of files){
+   status('Готовим фото '+(++n)+' из '+files.length+'…')
+   const path='img/u/'+newId()+'.jpg'
+   uploads[path]=await resize(f)
+   a.photos.push(path)
+  }
+  if(!a.cover)a.cover=a.photos[0]
+  change();section(true)
+  if(Object.keys(uploads).length>20)status('Новых фото больше 20. Публикуйте частями: не больше 20 новых фото за одну публикацию.',true)
+ })
+ panel.append(input,group(btn('+ Добавить фото',()=>input.click()),el('span','Можно выбрать несколько сразу. За одну публикацию до 20 новых фото.','m-help')))
+ const grid=el('div',null,'m-shots')
+ a.photos.forEach((path,i)=>{
+  const cell=el('div',null,'m-shot'+(a.cover===path?' m-main':''))
+  const img=el('img');img.src=image(path);img.alt='Фото '+(i+1)
+  const prev=btn('←',()=>{a.photos.splice(i,1);a.photos.splice(i-1,0,path);change();section(true)})
+  const next=btn('→',()=>{a.photos.splice(i,1);a.photos.splice(i+1,0,path);change();section(true)})
+  prev.disabled=i===0;next.disabled=i===a.photos.length-1
+  prev.setAttribute('aria-label','Фото '+(i+1)+' левее');next.setAttribute('aria-label','Фото '+(i+1)+' правее')
+  const star=btn(a.cover===path?'Обложка':'На обложку',()=>{a.cover=path;change();section(true)})
+  star.disabled=a.cover===path
+  const del=btn('×',()=>{a.photos.splice(i,1);if(a.cover===path)a.cover=a.photos[0]||'';change();section(true)},'m-btn danger')
+  del.setAttribute('aria-label','Удалить фото '+(i+1))
+  cell.append(img,group(prev,next,del),star)
+  grid.append(cell)
+ })
+ if(a.photos.length)panel.append(grid);else panel.append(el('p','В альбоме пока нет фото.','m-help'))
+ const i=list.indexOf(a)
+ const up=btn('↑ Альбом выше',()=>{list.splice(i,1);list.splice(i-1,0,a);change();section(true)}),down=btn('↓ Альбом ниже',()=>{list.splice(i,1);list.splice(i+1,0,a);change();section(true)})
+ up.disabled=i===0;down.disabled=i===list.length-1
+ const sure=armed===a.id
+ const del=btn(sure?'Точно удалить альбом? Нажмите ещё раз':'Удалить альбом',()=>{
+  if(!sure){armed=a.id;section(true);return}
+  armed='';list.splice(i,1);album=list[0]?.id;change();section()
+ },'m-btn danger')
+ panel.append(el('h3','Порядок и удаление'),group(up,down,del))
+ if(sure)panel.append(btn('Не удалять',()=>{armed='';section(true)}))
+}
+function editInfo(panel){
+ panel.append(el('p','Ссылки на эти страницы стоят внизу сайта в блоке «Информация». Пустая строка между абзацами начинает новый абзац. Текст можно вставить из заметок или Word.','m-help'))
+ for(const x of work.info){
+  const area=field('Текст страницы',x,'text','area',6000)
+  area.querySelector('textarea').rows=12
+  panel.append(el('h3',x.title||'Страница'),field('Заголовок',x,'title','text',90),area,field('Скрыть страницу',x,'hidden','checkbox'))
+ }
+}
 function safeBase(){
  return resolve(base)
 }
@@ -302,7 +373,9 @@ function section(keep=false){
  if(tab==='Товары')editProduct(panel)
  if(tab==='Темы')editThemes(panel)
  if(tab==='Начинки')editFlavours(panel)
- if(tab==='Контакты')panel.append(field('Телефон',work,'phone','tel',28),field('Ссылка на группу ВКонтакте',work,'vk','url',180),field('Город',work.text,'town'),field('Подпись над заголовком',work.text,'origin'),field('Название внизу',work.text,'footer'),field('Подпись внизу',work.text,'tagline'))
+ if(tab==='Галерея')editGallery(panel)
+ if(tab==='Информация')editInfo(panel)
+ if(tab==='Контакты')panel.append(field('Телефон',work,'phone','tel',28),field('Показывать ссылку на ВКонтакте',work,'showVk','checkbox'),field('Ссылка на группу ВКонтакте',work,'vk','url',180),field('Город',work.text,'town'),field('Подпись над заголовком',work.text,'origin'),field('Название внизу',work.text,'footer'),field('Подпись внизу',work.text,'tagline'))
  if(tab==='Тексты'){
   panel.append(photo('Загрузить логотип',work,'logo','Вернуть значок конфеты'),field('Шрифт заголовков',work,'font',[['prata','Prata'],['golos','Golos Text']]),field('Сразу показывать все цены списком',work,'list','checkbox'))
   for(const [key,name] of Object.entries(labels)){
@@ -340,7 +413,7 @@ function openPanel(){
  dialog.innerHTML='<div class="mtop"><h2 id="masterTitle">Режим мастера</h2><button id="leave">Выйти</button><button id="try">Предпросмотр</button><button id="publish" class="btn">Опубликовать</button></div><p id="mstatus" role="status"></p><div class="mtabs"></div><div id="mfields"></div>'
  if(!dialog.open)dialog.showModal()
  document.querySelectorAll('#master button').forEach(b=>b.type='button')
- for(const t of ['Товары','Темы','Начинки','Контакты','Тексты','Пароль']){
+ for(const t of ['Товары','Галерея','Темы','Начинки','Информация','Контакты','Тексты','Пароль']){
   $('.mtabs').append(btn(t,()=>{tab=t;section()}))
  }
  $('#leave').onclick=logout
@@ -349,6 +422,7 @@ function openPanel(){
   if(dirty)await persist()
   dialog.close()
   $('#preview').hidden=false
+  document.body.classList.add('mastering')
   render(resolve(work),tab==='Темы'?theme:work.theme)
   if(tab==='Товары'){
    const p=get(selected)

@@ -1,5 +1,5 @@
 const $ = s=>document.querySelector(s)
-let site=window.SITE_DATA, products, themes, currentTheme
+let site=window.SITE_DATA, products, themes, currentTheme, view='grid', formKind='ask'
 const get=id=>products.find(p=>p.id===id)
 const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const unit=(p,q)=>q+' '+p.unit
@@ -30,19 +30,22 @@ function render(data,theme){
  const set=(sel,k)=>$(sel).textContent=t[k]
  $('.brand').innerHTML=(data.logo?'<img alt="" src="'+escapeText(data.logo)+'">':icon('candy'))+escapeText(t.brand)
  const link=$('.vk')
- link.href=data.vk
+ link.hidden=data.showVk===false
+ link.href=data.vk||'#'
  link.innerHTML=escapeText(t.vkLabel)+icon('open')
  document.body.style.setProperty('--serif',data.font==='prata'?'Prata,Georgia,serif':'"Golos Text",Arial,sans-serif')
  const nav=document.querySelectorAll('nav a')
  ;[t.navPrice,t.navFlavours,t.navContacts].forEach((x,i)=>nav[i].textContent=x)
  nav[1].hidden=$('#flavours').hidden=!data.showFlavours
- $('.themes').hidden=!data.showThemes
+ const showThemes=data.showThemes||document.body.classList.contains('mastering')
+ $('.themes').hidden=!showThemes
  $('#themes').replaceChildren()
  themes.forEach(({id,label},i)=>{
   const btn=document.createElement('button')
   btn.innerHTML=icon(id)+'<span>'+escapeText(label)+'</span>'
   btn.onclick=()=>{
    setTheme(i)
+   if(!data.showThemes)return
    const url=new URL(location.href)
    url.searchParams.set('theme',id)
    history.replaceState(null,'',url)
@@ -58,6 +61,8 @@ function render(data,theme){
  $('.pdf').innerHTML=icon('down')+escapeText(t.pdf)+' <small>PDF</small>'
  set('.heading h2','heading')
  for(const k of ['grid','list'])$('#'+k).lastChild.nodeValue=t[k]
+ $('#gal').lastChild.nodeValue=t.gallery||'Галерея'
+ $('#gal').hidden=!albums().length
  $('.after a').innerHTML=icon('down')+escapeText(t.download)
  set('#flavours h2','flavours')
  $('dl').innerHTML=data.flavours.map(f=>'<dt>'+escapeText(f.title)+'</dt><dd>'+escapeText(f.text)+'</dd>').join('')
@@ -67,14 +72,101 @@ function render(data,theme){
  $('footer a').textContent=data.phone
  $('footer a').href='tel:'+data.phone.replace(/[^+0-9]/g,'')
  set('#ask','ask')
- set('#qtitle','qtitle')
+ $('#order').textContent=t.order||'Сделать заказ'
+ $('#infoTitle').textContent=t.info||'Информация'
+ drawInfo()
  for(const k of ['name','phone','comment'])form.elements[k].parentNode.firstChild.nodeValue=t[k]
  set('#lead button','send')
- draw(data.list)
+ if(view==='gallery'&&!albums().length)view='grid'
+ if(view!=='gallery')view=data.list?'list':'grid'
+ show(view)
+ route()
 }
+const albums=()=>(site.albums||[]).filter(a=>a.photos.length)
+function show(v){
+ view=v
+ for(const k of ['grid','list','gal'])$('#'+k).setAttribute('aria-pressed',k===(v==='gallery'?'gal':v))
+ const g=v==='gallery'
+ $('#items').hidden=g
+ $('#gallery').hidden=!g
+ $('.after').hidden=g
+ if(g)drawGallery();else draw(v==='list')
+}
+function drawGallery(){
+ $('#gallery').replaceChildren()
+ for(const a of albums()){
+  const b=document.createElement('button')
+  b.className='card album'
+  const cover=a.photos.includes(a.cover)?a.cover:a.photos[0]
+  b.innerHTML='<span class="frame"><img loading="lazy" alt="" src="'+escapeText(cover)+'"></span><span class="label">'+escapeText(a.title)+icon('open')+'</span><span class="cost">'+a.photos.length+' фото</span>'
+  b.onclick=()=>openAlbum(a)
+  $('#gallery').append(b)
+ }
+}
+function openAlbum(a){
+ $('#albumTitle').textContent=a.title
+ $('#album .sub').textContent=a.photos.length+' фото'
+ $('#album .shots').replaceChildren()
+ a.photos.forEach((src,i)=>{
+  const b=document.createElement('button')
+  b.setAttribute('aria-label','Фото '+(i+1)+' из '+a.photos.length)
+  b.innerHTML='<img loading="lazy" alt="" src="'+escapeText(src)+'">'
+  b.onclick=()=>zoom(a.photos,i,a.title)
+  $('#album .shots').append(b)
+ })
+ $('#album').showModal()
+ $('#album').scrollTop=0
+}
+let shots=[],shot=0,shotTitle=''
+function zoom(list,i,title){
+ shots=list;shotTitle=title
+ const many=list.length>1
+ for(const s of ['.prev','.next','.count'])$('#zoom '+s).hidden=!many
+ step(i)
+ if(!$('#zoom').open)$('#zoom').showModal()
+}
+function step(to){
+ shot=(to+shots.length)%shots.length
+ $('#zoom img').src=shots[shot]
+ $('#zoom img').alt=shotTitle+', фото '+(shot+1)
+ $('#zoom .count').textContent=(shot+1)+' / '+shots.length
+}
+$('#zoom .prev').onclick=()=>step(shot-1)
+$('#zoom .next').onclick=()=>step(shot+1)
+$('#zoom').addEventListener('keydown',e=>{
+ if(shots.length<2)return
+ if(e.key==='ArrowLeft')step(shot-1)
+ if(e.key==='ArrowRight')step(shot+1)
+})
+let touchX=null
+$('#zoom').addEventListener('touchstart',e=>{touchX=e.touches[0].clientX},{passive:true})
+$('#zoom').addEventListener('touchend',e=>{
+ if(touchX===null||shots.length<2)return
+ const dx=e.changedTouches[0].clientX-touchX;touchX=null
+ if(Math.abs(dx)>45)step(shot+(dx<0?1:-1))
+})
+$('#zoom').addEventListener('close',()=>{shots=[];for(const s of ['.prev','.next','.count'])$('#zoom '+s).hidden=true})
+const pages=()=>(site.info||[]).filter(x=>!x.hidden&&x.title.trim())
+function drawInfo(){
+ const list=pages()
+ $('.infolinks').hidden=!list.length
+ $('#infoList').innerHTML=list.map(x=>'<li><a href="#'+escapeText(x.id)+'">'+escapeText(x.title)+'</a></li>').join('')
+}
+function route(){
+ const x=pages().find(x=>'#'+x.id===location.hash)
+ if(!x){if($('#page').open)$('#page').close();return}
+ $('#pageTitle').textContent=x.title
+ $('#pageText').replaceChildren(...x.text.split(/\n\s*\n/).filter(s=>s.trim()).map(s=>{const p=document.createElement('p');p.textContent=s.trim();return p}))
+ if(!$('#page').open)$('#page').showModal()
+ $('#page').scrollTop=0
+}
+window.addEventListener('hashchange',route)
+function leavePage(){
+ if(pages().some(x=>'#'+x.id===location.hash))history.replaceState(null,'',location.pathname+location.search)
+}
+$('#page').addEventListener('close',leavePage)
+$('#pageBack').onclick=()=>$('#page').close()
 function draw(rows){
- $('#grid').setAttribute('aria-pressed',!rows)
- $('#list').setAttribute('aria-pressed',rows)
  $('#items').classList.toggle('rows',rows)
  $('#items').replaceChildren()
  for(const p of products){
@@ -88,8 +180,9 @@ function draw(rows){
   $('#items').append(btn)
  }
 }
-$('#grid').onclick=()=>draw(false)
-$('#list').onclick=()=>draw(true)
+$('#grid').onclick=()=>show('grid')
+$('#list').onclick=()=>show('list')
+$('#gal').onclick=()=>show('gallery')
 document.querySelectorAll('dialog:not(#master)').forEach(d=>{
  d.querySelector('.close').onclick=()=>d.close()
  d.addEventListener('click',e=>{
@@ -100,11 +193,7 @@ document.querySelectorAll('dialog:not(#master)').forEach(d=>{
 function openProduct(p){
  let q=p.qty
  $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt="'+escapeText(p.name)+'" src="'+escapeText(p.img)+'"><span>'+icon("open")+'</span></button><div class="info"><h2 id="productTitle">'+escapeText(p.name)+'</h2><p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><div class="sizes" role="group" aria-label="Размер набора"></div><div class="total" aria-live="polite"></div><button id="jpg" class="btn">'+icon('down')+''+escapeText(site.text.jpg)+'</button><button id="enquire">'+escapeText(site.text.enquire)+'</button></div>'
- $('.photo').onclick=()=>{
-  $('#zoom img').src=p.img
-  $('#zoom img').alt=p.name
-  $('#zoom').showModal()
- }
+ $('.photo').onclick=()=>zoom([p.img],0,p.name)
  $('#description').textContent=p.description
  $('#ingredients').textContent=p.ingredients
  function select(n){
@@ -120,7 +209,7 @@ function openProduct(p){
  }
  select(q)
  $('#jpg').onclick=()=>savePhoto(p,q)
- $('#enquire').onclick=()=>{$('#product').close();ask(p.name+', '+caption(p,q))}
+ $('#enquire').onclick=()=>{$('#product').close();ask(p.name+', '+caption(p,q),'order')}
  $('#product').showModal()
  $('#product').scrollTop=0
 }
@@ -152,10 +241,14 @@ async function savePhoto(p,q){
  ctx.font='600 64px "Golos Text"'
  ctx.fillText(caption(p,q),540,h+258)
  ctx.font='35px "Golos Text"'
- ctx.fillText(site.text.jpgNote+'   ·   '+site.vk.slice(8),540,h+334,1000)
+ ctx.fillText(site.text.jpgNote+(site.showVk!==false&&site.vk?'   ·   '+site.vk.slice(8):'   ·   '+site.phone),540,h+334,1000)
  download(c.toDataURL('image/jpeg',.91),p.id+'-'+q+'.jpg')
 }
-function ask(subject){
+function ask(subject,kind='ask'){
+ formKind=kind
+ const t=site.text,o=kind==='order'
+ $('#qtitle').textContent=o?t.otitle||'Сделать заказ':t.qtitle
+ $('#commentLabel').firstChild.nodeValue=o?t.ocomment||'Что хотите заказать':t.comment
  $('#subject').textContent=subject
  $('#status').textContent=''
  $('#lead').hidden=false
@@ -163,6 +256,7 @@ function ask(subject){
  $('#question').scrollTop=0
 }
 $('#ask').onclick=()=>ask(site.text.general)
+$('#order').onclick=()=>ask(site.text.ogeneral||'Заказ конфет','order')
 const form=$('#lead')
 form.onsubmit=async e=>{
  e.preventDefault()
@@ -173,7 +267,7 @@ form.onsubmit=async e=>{
  function invalid(field,message){status.textContent=message;form.elements[field].focus()}
  if(!/\p{L}/u.test(name)||name.length<2)return invalid('name','Укажите имя.')
  if(!/^\+?[\d\s()-]+$/.test(phone)||!/^([78]?\d{10})$/.test(phone.replace(/\D/g,'')))return invalid('phone','Укажите номер с кодом города или оператора.')
- const data={site:location.hostname,name,phone,details:'Макет tesamyekonfety, '+$('#subject').textContent.replace(/\s+/g,' ')+', оформление '+themes.find(t=>t.id===currentTheme).label.replace(/\s+/g,' '),comment:value('comment'),website:value('website')}
+ const data={site:location.hostname,name,phone,details:'Макет tesamyekonfety, '+(formKind==='order'?'Заказ':'Вопрос')+': '+$('#subject').textContent.replace(/\s+/g,' ')+', оформление '+themes.find(t=>t.id===currentTheme).label.replace(/\s+/g,' '),comment:value('comment'),website:value('website')}
  button.disabled=true
  status.textContent='Отправляем…'
  try{

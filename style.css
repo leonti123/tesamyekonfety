@@ -183,3 +183,27 @@ dialog{padding:28px 20px}dialog h2{font-size:27px}.close{margin:-16px -10px -26p
 .sizes:has(:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
 .info .total{padding:10px 0}
 }
+/* 16.12 галерея, заказ, информация */
+#gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:42px 23px}
+.album .frame img{aspect-ratio:4/3}
+.album .cost{color:var(--ink);opacity:.7}
+#album{width:min(1100px,94%)}
+#album .sub{margin-top:6px;opacity:.7}
+.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}
+.shots button{border-radius:8px;overflow:hidden;background:var(--soft);cursor:zoom-in}
+.shots img{aspect-ratio:1/1;transition:transform .4s}
+.shots button:hover{opacity:1}.shots button:hover img{transform:scale(1.04)}
+#zoom .nav{position:fixed;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;background:#ffffffe6;color:var(--ink);font-size:34px;line-height:1;box-shadow:0 2px 9px #0003}
+#zoom .prev{left:14px}#zoom .next{right:14px}
+#zoom .count{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);color:white;background:#0007;padding:4px 12px;border-radius:20px;font-size:14px}
+.cta{display:grid;gap:10px;min-width:230px}
+.btn.ghost{background:transparent;color:var(--paper);border:1px solid #ffffff80}
+.infolinks{min-width:200px}
+.infolinks h3{font-size:22px;color:var(--gold);margin-bottom:6px}
+.infolinks ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+footer .infolinks a{font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff60}
+#page{width:min(760px,94%)}
+#pageText p{margin-top:16px;white-space:pre-line;overflow-wrap:anywhere;font-size:17px}
+#pageBack{margin-top:30px}
+@media(max-width:880px){#gallery{grid-template-columns:repeat(2,1fr)}.shots{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){#gallery{gap:24px 13px}.album .frame img{aspect-ratio:1/1}.shots{grid-template-columns:repeat(2,1fr);gap:6px}.cta{width:100%}#zoom .nav{width:42px;height:42px;font-size:28px}#zoom .prev{left:6px}#zoom .next{right:6px}}

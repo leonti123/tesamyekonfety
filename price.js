@@ -54,7 +54,7 @@ async function pricePDF(data){
  }
  function finish(){
   text(t.note,54,1620,1120,22)
-  text(data.vk.slice(8),54,1694,522,30,600)
+  if(data.showVk!==false&&data.vk)text(data.vk.slice(8),54,1694,522,30,600)
   text(data.phone,636,1694,430,30,600)
   text(String(pages.length+1),1130,1694,65,28)
   const raw=atob(c.toDataURL('image/jpeg',.91).split(',')[1])
