@@ -217,3 +217,9 @@ footer .infolinks a{font-size:16px;text-decoration:underline;text-underline-offs
 .saleline{color:var(--action);font-weight:600;margin-top:6px}
 #pagePhotos{margin-top:24px}
 @media(max-width:700px){.badges{top:7px;left:7px;gap:4px}.badges i{font-size:11px;padding:5px 7px}}
+
+.is-new .frame{box-shadow:0 0 0 3px #e01b3c}
+.ribbon{position:absolute;left:0;right:0;bottom:0;z-index:1;background:#e01b3c;color:#fff;text-align:center;font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase;padding:7px 0;pointer-events:none}
+.badges .new{background:#e01b3c;color:#fff}
+.rows .ribbon{font-size:9px;letter-spacing:.04em;padding:3px 0}
+@media(max-width:700px){.ribbon{font-size:12px;padding:5px 0;letter-spacing:.1em}.is-new .frame{box-shadow:0 0 0 2px #e01b3c}}

@@ -12,7 +12,8 @@ const listPrice=(p,q)=>p.prices[p.sizes.indexOf(q)]
 const cut=(p,n)=>saleOn(p)?Math.round(n*(100-p.salePct)/100):n
 const price=(p,q)=>(p.prefix?p.prefix+' ':'')+rub(cut(p,listPrice(p,q)))
 const old=(p,q)=>saleOn(p)?'<s>'+rub(listPrice(p,q))+'</s> ':''
-const badges=p=>(p.isNew||saleOn(p))?'<span class="badges">'+(p.isNew?'<i class="new">Новинка</i>':'')+(saleOn(p)?'<i class="sale">−'+p.salePct+'%'+(p.saleUntil?' до '+saleDate(p):'')+'</i>':'')+'</span>':''
+const ribbon=p=>p.isNew?'<span class="ribbon">Новинка</span>':''
+const badges=p=>(saleOn(p))?'<span class="badges">'+(saleOn(p)?'<i class="sale">−'+p.salePct+'%'+(p.saleUntil?' до '+saleDate(p):'')+'</i>':'')+'</span>':''
 function upgrade(d){
  for(const p of d.products){
   if(typeof p.isNew!=='boolean')p.isNew=false
@@ -202,12 +203,12 @@ function draw(rows){
  $('#items').replaceChildren()
  for(const p of products){
   const btn=document.createElement('button')
-  btn.className='card'
+  btn.className='card'+(p.isNew?' is-new':'')
   const pick=p.prefix==='до'?Math.max(...p.prices):Math.min(...p.prices)
   const pq=p.sizes.length===1?p.qty:p.sizes[p.prices.indexOf(pick)]
   const cost=p.sizes.length===1?unit(p,pq)+' · '+old(p,pq)+price(p,pq):(p.prefix?'':'от ')+old(p,pq)+price(p,pq)
   const matrix=p.sizes.map(q=>'<span>'+unit(p,q)+'<b>'+old(p,q)+price(p,q)+'</b></span>').join('')
-  btn.innerHTML='<span class="frame"><img alt="" src="'+escapeText(p.img)+'">'+badges(p)+'</span><span class="label">'+escapeText(p.name)+icon('open')+'</span>'+(rows?'<span class="matrix">'+matrix+'</span>':'<span class="cost">'+cost+'</span>')
+  btn.innerHTML='<span class="frame"><img alt="" src="'+escapeText(p.img)+'">'+ribbon(p)+badges(p)+'</span><span class="label">'+escapeText(p.name)+icon('open')+'</span>'+(rows?'<span class="matrix">'+matrix+'</span>':'<span class="cost">'+cost+'</span>')
   btn.onclick=()=>openProduct(p)
   $('#items').append(btn)
  }
@@ -224,7 +225,7 @@ document.querySelectorAll('dialog:not(#master)').forEach(d=>{
 })
 function openProduct(p){
  let q=p.qty
- $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt="'+escapeText(p.name)+'" src="'+escapeText(p.img)+'"><span>'+icon("open")+'</span></button><div class="info">'+badges(p)+'<h2 id="productTitle">'+escapeText(p.name)+'</h2>'+(saleOn(p)?'<p class="saleline">'+escapeText(saleText(p))+'</p>':'')+'<p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><div class="sizes" role="group" aria-label="Размер набора"></div><div class="total" aria-live="polite"></div><button id="jpg" class="btn">'+icon('down')+''+escapeText(site.text.jpg)+'</button><button id="enquire">'+escapeText(site.text.enquire)+'</button></div>'
+ $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt="'+escapeText(p.name)+'" src="'+escapeText(p.img)+'"><span>'+icon("open")+'</span></button><div class="info">'+(p.isNew?'<span class="badges"><i class="new">Новинка</i></span>':'')+badges(p)+'<h2 id="productTitle">'+escapeText(p.name)+'</h2>'+(saleOn(p)?'<p class="saleline">'+escapeText(saleText(p))+'</p>':'')+'<p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><div class="sizes" role="group" aria-label="Размер набора"></div><div class="total" aria-live="polite"></div><button id="jpg" class="btn">'+icon('down')+''+escapeText(site.text.jpg)+'</button><button id="enquire">'+escapeText(site.text.enquire)+'</button></div>'
  $('.photo').onclick=()=>zoom([p.img],0,p.name)
  $('#description').textContent=p.description
  $('#ingredients').textContent=p.ingredients
