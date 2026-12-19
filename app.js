@@ -309,6 +309,7 @@ form.onsubmit=async e=>{
   form.reset()
   form.hidden=true
   status.textContent=site.text.success
+  if(window.goal)goal('lead',{kind:formKind})
  }catch{
   status.textContent='Не удалось отправить. Попробуйте ещё раз или позвоните по номеру '+site.phone+'.'
  }finally{button.disabled=false}

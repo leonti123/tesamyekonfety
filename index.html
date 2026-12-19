@@ -2,13 +2,35 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Шоколадные конфеты ручной работы в Твери: наборы в коробках, пралине, фруктовые и двойные начинки. Цены и заказ онлайн.">
+<link rel="canonical" href="https://goncharov8484.ru/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://goncharov8484.ru/">
+<meta property="og:title" content="ТеСамыеКонфеты · Шоколад ручной работы в Твери">
+<meta property="og:image" content="https://goncharov8484.ru/img/og.jpg">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>ТеСамыеКонфеты · Шоколад ручной работы в Твери</title>
 <link rel="preload" href="fonts/prata-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts/faces.css"><link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="fonts/faces.css"><link rel="stylesheet" href="style.css?v=6">
 <link rel="stylesheet" href="master.css?v=4">
-<script>document.write('<script defer src="data.js?v='+Math.floor(Date.now()/60000)+'"><\/script>')</script><script defer src="lead.js?v=2"></script><script defer src="app.js?v=6"></script><script defer src="price.js?v=4"></script><script defer src="master.js?v=4"></script>
+<script>document.write('<script defer src="data.js?v='+Math.floor(Date.now()/60000)+'"><\/script>')</script><script defer src="lead.js?v=2"></script><script defer src="app.js?v=7"></script><script defer src="price.js?v=4"></script><script defer src="master.js?v=4"></script>
+<script>
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
+for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=115213640', 'ym');
+ym(115213640, 'init', {ssr:true, webvisor:true, clickmap:true, referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+// Goals: lead = form sent, contact = click on a phone, VK or messenger link
+window.goal = function(n, p){ try { ym(115213640, 'reachGoal', n, p); } catch (e) {} };
+document.addEventListener("click", function(e){
+  var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+  var h = a.getAttribute('href'), via =
+    /^tel:/.test(h) ? 'phone' : /^mailto:/.test(h) ? 'email' : /wa\.me|whatsapp/.test(h) ? 'whatsapp' : /max\.ru/.test(h) ? 'max' :
+    /t\.me/.test(h) ? 'telegram' : /vk\.me|vk\.(ru|com)\//.test(h) ? 'vk' : '';
+  if (via) goal("contact", {via: via});
+});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/115213640" style="position:absolute; left:-9999px;" alt=""></div></noscript>
 </head>
 <body>
 <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -43,9 +65,9 @@
 <p>Если у вас есть аллергия, уточните полный состав и возможные следы аллергенов до заказа.</p></div></div></section>
 </main>
 <footer id="contacts"><div class="wrap"><div><h2>ТеСамыеКонфеты</h2><p>Тверь · Конфеты ручной работы</p></div>
-<a href="tel:+79108333627">+7 910 833-36-27</a><div class="cta"><button class="btn light" id="order">Сделать заказ</button><button class="btn ghost" id="ask">Задать вопрос</button></div>
+<a href="tel:+79109333627">+7 910 933-36-27</a><div class="cta"><button class="btn light" id="order">Сделать заказ</button><button class="btn ghost" id="ask">Задать вопрос</button></div>
 <div class="infolinks"><h3 id="infoTitle">Информация</h3><ul id="infoList"></ul></div>
-<button id="editor">Вход для мастера</button></div></footer>
+<button id="editor">Вход для мастера</button><a class="privacy" href="privacy.html">Политика обработки данных</a></div></footer>
 <dialog id="product" aria-labelledby="productTitle"><button class="close" aria-label="Закрыть">×</button><div id="detail"></div></dialog>
 <dialog id="zoom" aria-label="Фото крупно"><button class="close" aria-label="Закрыть фото">×</button><img alt=""><button class="nav prev" aria-label="Предыдущее фото" hidden>‹</button><button class="nav next" aria-label="Следующее фото" hidden>›</button><p class="count" hidden></p></dialog>
 <dialog id="album" aria-labelledby="albumTitle"><button class="close" aria-label="Закрыть альбом">×</button><h2 id="albumTitle"></h2><p class="sub"></p><div class="shots"></div></dialog>
@@ -57,7 +79,7 @@
 <label>Телефон<input type="tel" name="phone" required maxlength="24" autocomplete="tel" placeholder="+7 (___) ___-__-__"></label>
 <label id="commentLabel">Ваш вопрос<textarea name="comment" rows="3" maxlength="450"></textarea></label>
 <input name="website" type="hidden" value="">
-<button class="btn" type="submit">Отправить</button></form><p id="status" role="status"></p></dialog>
+<button class="btn" type="submit">Отправить</button><p class="consent">Нажимая «Отправить», вы соглашаетесь с <a href="privacy.html" target="_blank">политикой обработки данных</a>.</p></form><p id="status" role="status"></p></dialog>
 <dialog id="master" aria-labelledby="masterTitle"></dialog>
 <div id="preview" hidden><button type="button" class="btn" id="backEdit">Вернуться в редактор</button></div>
 <div role="status" id="progress" hidden></div>

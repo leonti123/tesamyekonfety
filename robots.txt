@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://goncharov8484.ru/sitemap.xml

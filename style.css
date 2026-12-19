@@ -223,3 +223,6 @@ footer .infolinks a{font-size:16px;text-decoration:underline;text-underline-offs
 .badges .new{background:#e01b3c;color:#fff}
 .rows .ribbon{font-size:9px;letter-spacing:.04em;padding:3px 0}
 @media(max-width:700px){.ribbon{font-size:12px;padding:5px 0;letter-spacing:.1em}.is-new .frame{box-shadow:0 0 0 2px #e01b3c}}
+
+footer a.privacy{font-size:14px;color:#ffffffa8;text-decoration:underline;text-underline-offset:3px;margin-top:-10px}
+.consent{font-size:13px;line-height:1.45;opacity:.75;margin-top:10px}.consent a{color:inherit;text-decoration:underline}
