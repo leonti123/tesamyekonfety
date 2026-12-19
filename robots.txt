@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://goncharov8484.ru/sitemap.xml
+Sitemap: https://tesamyekonfety.ru/sitemap.xml
