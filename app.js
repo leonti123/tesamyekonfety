@@ -98,7 +98,7 @@ function render(data,theme){
  $('#infoTitle').textContent=t.info||'Информация'
  drawInfo()
  for(const k of ['name','phone','comment'])form.elements[k].parentNode.firstChild.nodeValue=t[k]
- set('#lead button','send')
+ $('#lead button').textContent=/тестов/i.test(t.send)?'Отправить':t.send
  if(view==='gallery'&&!albums().length)view='grid'
  if(view!=='gallery')view=data.list?'list':'grid'
  show(view)
@@ -299,7 +299,7 @@ form.onsubmit=async e=>{
  function invalid(field,message){status.textContent=message;form.elements[field].focus()}
  if(!/\p{L}/u.test(name)||name.length<2)return invalid('name','Укажите имя.')
  if(!/^\+?[\d\s()-]+$/.test(phone)||!/^([78]?\d{10})$/.test(phone.replace(/\D/g,'')))return invalid('phone','Укажите номер с кодом города или оператора.')
- const data={site:location.hostname,name,phone,details:'Макет tesamyekonfety, '+(formKind==='order'?'Заказ':'Вопрос')+': '+$('#subject').textContent.replace(/\s+/g,' ')+', оформление '+themes.find(t=>t.id===currentTheme).label.replace(/\s+/g,' '),comment:value('comment'),website:value('website')}
+ const data={site:location.hostname,kind:formKind,name,phone,details:$('#subject').textContent.replace(/\s+/g,' '),comment:value('comment'),website:value('website')}
  button.disabled=true
  status.textContent='Отправляем…'
  try{

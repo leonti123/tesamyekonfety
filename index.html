@@ -8,7 +8,7 @@
 <link rel="preload" href="fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/faces.css"><link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="master.css?v=4">
-<script>document.write('<script defer src="data.js?v='+Math.floor(Date.now()/60000)+'"><\/script>')</script><script defer src="lead.js"></script><script defer src="app.js?v=4"></script><script defer src="price.js?v=4"></script><script defer src="master.js?v=4"></script>
+<script>document.write('<script defer src="data.js?v='+Math.floor(Date.now()/60000)+'"><\/script>')</script><script defer src="lead.js?v=2"></script><script defer src="app.js?v=5"></script><script defer src="price.js?v=4"></script><script defer src="master.js?v=4"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -20,7 +20,6 @@
 <symbol id="flower" viewBox="0 0 48 48"><path d="M24 46V30C9 29 8 19 8 6q9 2 16 15Q30 9 40 6q0 24-16 24M16 9l8-7 8 7M24 44Q9 44 5 32q15 0 19 12Zm0 0q15 0 19-12-15 0-19 12Z"/></symbol>
 <symbol id="star" viewBox="0 0 48 48"><path d="m24 3 6 14 15 1-12 10 4 16-13-9-13 9 4-16L3 18l15-1Z"/></symbol>
 </defs></svg>
-<div class="demo">Демонстрационная версия сайта</div>
 <header class="wrap"><div class="brand"><svg><use href="#candy"/></svg>ТеСамыеКонфеты</div>
 <nav><a href="#price">Прайс</a><a href="#flavours">Начинки</a><a href="#contacts">Контакты</a></nav>
 <a class="vk" href="https://vk.ru/tesamyekonfety" target="_blank" rel="noopener">ВКонтакте <svg><use href="#open"/></svg></a></header>
@@ -52,13 +51,13 @@
 <dialog id="album" aria-labelledby="albumTitle"><button class="close" aria-label="Закрыть альбом">×</button><h2 id="albumTitle"></h2><p class="sub"></p><div class="shots"></div></dialog>
 <dialog id="page" aria-labelledby="pageTitle"><button class="close" aria-label="Закрыть">×</button><h2 id="pageTitle"></h2><div id="pageText"></div><div id="pagePhotos" class="shots" hidden></div><button class="btn" id="pageBack" type="button">Вернуться на сайт</button></dialog>
 <dialog id="question" aria-labelledby="qtitle"><button class="close" aria-label="Закрыть">×</button><h2 id="qtitle">Задать вопрос</h2><p id="subject"></p>
-<p class="notice">Демо-форма. Тестовую заявку получит Леонтий, разработчик сайта. Для заказа свяжитесь с кондитерской по телефону.</p>
+<p class="notice" id="leadNote">Мы свяжемся с вами по указанному телефону.</p>
 <form id="lead" novalidate>
 <label>Имя<input required name="name" maxlength="60" autocomplete="given-name"></label>
 <label>Телефон<input type="tel" name="phone" required maxlength="24" autocomplete="tel" placeholder="+7 (___) ___-__-__"></label>
 <label id="commentLabel">Ваш вопрос<textarea name="comment" rows="3" maxlength="450"></textarea></label>
 <input name="website" type="hidden" value="">
-<button class="btn" type="submit">Отправить тестовую заявку</button></form><p id="status" role="status"></p></dialog>
+<button class="btn" type="submit">Отправить</button></form><p id="status" role="status"></p></dialog>
 <dialog id="master" aria-labelledby="masterTitle"></dialog>
 <div id="preview" hidden><button type="button" class="btn" id="backEdit">Вернуться в редактор</button></div>
 <div role="status" id="progress" hidden></div>
