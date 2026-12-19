@@ -73,3 +73,8 @@ header .brand{max-width:71%}
 .m-shot .m-btn{min-height:36px;padding:4px 8px;font-size:14px}
 .m-shot .m-btn.danger{margin-left:auto}
 @media(max-width:800px){.mtabs{grid-template-columns:repeat(4,1fr)}.m-shots{grid-template-columns:repeat(2,1fr)}}
+
+#master .m-sale{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:end}
+#master .m-sale label{margin:0}
+#master .m-sale input{width:100%}
+@media(max-width:560px){#master .m-sale{grid-template-columns:90px minmax(0,1fr)}#master .m-sale .m-btn{grid-column:1/-1}}

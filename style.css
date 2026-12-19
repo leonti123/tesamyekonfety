@@ -207,3 +207,13 @@ footer .infolinks a{font-size:16px;text-decoration:underline;text-underline-offs
 #pageBack{margin-top:30px}
 @media(max-width:880px){#gallery{grid-template-columns:repeat(2,1fr)}.shots{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){#gallery{gap:24px 13px}.album .frame img{aspect-ratio:1/1}.shots{grid-template-columns:repeat(2,1fr);gap:6px}.cta{width:100%}#zoom .nav{width:42px;height:42px;font-size:28px}#zoom .prev{left:6px}#zoom .next{right:6px}}
+
+.badges{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;z-index:1}
+.badges i{font-style:normal;font-size:13px;font-weight:600;line-height:1;padding:6px 9px;border-radius:999px;letter-spacing:.01em;box-shadow:0 2px 8px #0002}
+.badges .new{background:var(--gold);color:var(--deep)}
+.badges .sale{background:var(--action);color:#fff}
+.info>.badges{position:static;margin-bottom:12px}
+.cost s,.matrix s,.total s{opacity:.55;font-weight:400;font-size:.85em;margin-right:2px}
+.saleline{color:var(--action);font-weight:600;margin-top:6px}
+#pagePhotos{margin-top:24px}
+@media(max-width:700px){.badges{top:7px;left:7px;gap:4px}.badges i{font-size:11px;padding:5px 7px}}

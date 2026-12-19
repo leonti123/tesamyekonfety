@@ -71,7 +71,7 @@ async function pricePDF(data){
   x.fillStyle='#d5b9b1';x.fillRect(54,y,1130,2)
   const side=Math.min(img.naturalWidth,img.naturalHeight)
   x.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,54,y+20,190,190)
-  text(p.name,277,y+48,903,34,600,accent)
+  text(p.name+(p.isNew?'  · Новинка':'')+(saleOn(p)?'  · '+saleText(p):''),277,y+48,903,34,600,accent)
   wrapped.forEach((s,i)=>text(s,277,y+86+i*29,895,23))
   p.sizes.forEach((q,i)=>{
    const a=277+i%6*153,b=y+112+wrapped.length*29+Math.floor(i/6)*73

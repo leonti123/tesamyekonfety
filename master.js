@@ -4,10 +4,10 @@ const api='https://script.google.com/macros/s/AKfycbx3PS9D_vw5YpCTe67yNADrq2zoID
 const dialog=$('#master'),original=window.SITE_DATA
 const labels={title:'Заголовок вкладки',brand:'Название в шапке',town:'Город на фото',origin:'Подпись над заголовком',navPrice:'Меню · прайс',navFlavours:'Меню · начинки',navContacts:'Меню · контакты',vkLabel:'Кнопка ВКонтакте',show:'Переход к прайсу',pdf:'Скачать прайс',heading:'Заголовок прайса',grid:'Режим фото',list:'Режим списка',download:'Кнопка под каталогом',flavours:'Заголовок начинок',caution:'Примечание под начинками',footer:'Название внизу',tagline:'Подпись внизу',ask:'Кнопка вопроса',ingredient:'Заголовок состава',note:'Примечание в карточке и прайсе',jpg:'Кнопка скачивания фото',jpgNote:'Подпись на фотографии',enquire:'Вопрос в карточке',qtitle:'Заголовок формы',general:'Тема вопроса',name:'Поле имени',phone:'Поле телефона',comment:'Поле вопроса',send:'Кнопка отправки',success:'Ответ после отправки',gallery:'Кнопка галереи',order:'Кнопка заказа внизу',otitle:'Заголовок формы заказа',ocomment:'Поле в форме заказа',ogeneral:'Тема заказа',info:'Заголовок «Информация» внизу'}
 const msgs={bad_password:'Неверный пароль.',auth:'Войдите снова. Черновик останется в этом браузере.',locked:'Слишком много попыток. Попробуйте через 15 минут.',weak:'Новый пароль должен отличаться от текущего и содержать от 12 символов.',no_gh_token:'Публикация ещё не настроена.',access:'Проверьте права публикации на GitHub.',bad_data:'Проверьте заполнение полей и цены.',bad_file:'Не удалось сохранить фото. Выберите его повторно.',busy:'Другая публикация ещё выполняется. Повторите чуть позже.',too_big:'Слишком большой объём текста.',too_many_files:'Загрузите до 20 фото за одну публикацию.',conflict:'Сайт уже изменился с другого устройства. Сохраните нужный текст и загрузите свежую версию. Правки на сайте не затронуты.',server:'Не удалось записать изменения. Проверьте сайт через минуту и попробуйте снова.'}
-let album,armed='',session='',work,base=structuredClone(original),tab='Товары',selected,theme,uploads={},busy=false,dirty=false
+let album,armed='',session='',work,base=upgrade(structuredClone(original)),tab='Товары',selected,theme,uploads={},busy=false,dirty=false
 let db,chain=Promise.resolve(),timer
 const active=()=>work.products.filter(x=>!x.hidden)
-const photoPaths=d=>[d.logo,d.taste,...d.themes.map(t=>t.img),...d.products.map(p=>p.img),...(d.albums||[]).flatMap(a=>[a.cover,...a.photos])].filter(Boolean)
+const photoPaths=d=>[d.logo,d.taste,...d.themes.map(t=>t.img),...d.products.map(p=>p.img),...(d.albums||[]).flatMap(a=>[a.cover,...a.photos]),...(d.info||[]).flatMap(x=>x.photos||[])].filter(Boolean)
 const image=path=>uploads[path]||pendingImages[path]||path
 const newId=()=>crypto.randomUUID().replaceAll('-','')
 const clone=d=>structuredClone(d)
@@ -17,6 +17,7 @@ function resolve(d){
  result.taste=image(result.taste)
  for(const x of [...result.products,...result.themes])x.img=image(x.img)
  for(const a of result.albums||[]){a.cover=image(a.cover);a.photos=a.photos.map(image)}
+ for(const x of result.info||[])if(x.photos)x.photos=x.photos.map(image)
  return result
 }
 async function request(a,data={}){
@@ -89,7 +90,7 @@ function showLogin(){
    let saved
    try{saved=await storage('get')}catch{}
    work=clone(base);uploads={};dirty=false
-   if(saved?.work?.rev===base.rev&&saved.work.albums&&saved.work.info){work=saved.work;uploads=saved.uploads;dirty=true}
+   if(saved?.work?.rev===base.rev&&saved.work.albums&&saved.work.info){work=upgrade(saved.work);uploads=saved.uploads;dirty=true}
    selected=work.products[0].id;theme=work.theme
    openPanel()
    if(saved&&saved.work.rev!==base.rev)status('Открыта актуальная версия. Локальный черновик от другой версии не применён.',true)
@@ -226,6 +227,15 @@ function editProduct(panel){
   row.classList.add('m-size');panel.append(row)
  })
  if(p.sizes.length<24)panel.append(btn('+ Размер',()=>{p.sizes.push(Math.max(...p.sizes)+1);p.prices.push(0);change();section(true)}))
+ panel.append(el('h3','Новинка и скидка'),field('Метка «Новинка» на фото товара',p,'isNew','checkbox'),field('Скидка на товар',p,'sale','checkbox',0,()=>section(true)))
+ if(p.sale){
+  const pct=field('Скидка, %',p,'salePct','number',2)
+  const pin=pct.querySelector('input');pin.max='99'
+  const until=field('Действует до (включительно)',p,'saleUntil','date',10)
+  const row=group(pct,until,btn('Без даты',()=>{p.saleUntil='';change();section(true)}))
+  row.classList.add('m-sale')
+  panel.append(row,el('p',p.saleUntil&&p.saleUntil<today()?'Срок скидки прошёл, посетители видят обычную цену. Поставьте новую дату или снимите галочку.':'Цены на сайте, в прайсе PDF и в заявке пересчитаются со скидкой. После этой даты скидка исчезнет сама, обычная цена вернётся. Без даты скидка действует, пока не снимете галочку.','m-help'))
+ }
  panel.append(field('Скрыть товар из витрины и прайса',p,'hidden','checkbox',0,()=>{
   if(p.hidden&&!redirectThemes(p)){p.hidden=false;status('Нужен хотя бы один открытый товар.',true)}
   section(true)
@@ -264,6 +274,8 @@ function validate(){
  for(const p of work.products){
   const valid=n=>Number.isSafeInteger(n)&&n>0&&n<=9999999
   if(!p.name.trim()||!p.img||p.name.length>90)throw Error('Проверьте название и фото товара «'+p.name+'».')
+  if(p.sale&&(!Number.isSafeInteger(p.salePct)||p.salePct<1||p.salePct>99))throw Error('Укажите скидку для «'+p.name+'» целым числом от 1 до 99 %.')
+  if(p.saleUntil&&!/^\d{4}-\d{2}-\d{2}$/.test(p.saleUntil))throw Error('Проверьте дату скидки «'+p.name+'».')
   if(!p.sizes.every(valid)||!p.prices.every(valid)||!p.sizes.includes(p.qty)||new Set(p.sizes).size!==p.sizes.length)throw Error('Проверьте размеры и цены «'+p.name+'». Укажите целые положительные числа без повторов размеров.')
  }
  if(!/^\+?[\d\s()-]+$/.test(work.phone)||!/^([78]?\d{10})$/.test(work.phone.replace(/\D/g,'')))throw Error('Проверьте номер в разделе «Контакты».')
@@ -271,6 +283,7 @@ function validate(){
  for(const [k,v] of Object.entries(work.text))if(!v.trim())throw Error('Заполните поле «'+labels[k]+'».')
  for(const a of work.albums)if(!a.title.trim())throw Error('Укажите название каждого альбома в галерее.')
  if(work.albums.reduce((n,a)=>n+a.photos.length,0)>200)throw Error('В галерее можно хранить до 200 фото.')
+ for(const x of work.info)if((x.photos||[]).length>40)throw Error('На странице «'+x.title+'» можно разместить до 40 фото.')
  for(const x of work.info)if(!x.title.trim())throw Error('Укажите заголовок страницы в разделе «Информация».')
  if(work.flavours.some(f=>!f.title.trim()))throw Error('Укажите названия начинок.')
  if(work.themes.some(t=>!t.title.trim()||!t.label.trim()||!active().some(p=>p.id===t.product)))throw Error('Проверьте названия, заголовки и товары на обложках.')
@@ -335,12 +348,47 @@ function editGallery(panel){
  if(sure)panel.append(btn('Не удалять',()=>{armed='';section(true)}))
 }
 function editInfo(panel){
- panel.append(el('p','Ссылки на эти страницы стоят внизу сайта в блоке «Информация». Пустая строка между абзацами начинает новый абзац. Текст можно вставить из заметок или Word.','m-help'))
+ panel.append(el('p','Ссылки на эти страницы стоят внизу сайта в блоке «Информация». Пустая страница без текста и фото посетителям не показывается. Пустая строка между абзацами начинает новый абзац. Текст можно вставить из заметок или Word.','m-help'))
  for(const x of work.info){
   const area=field('Текст страницы',x,'text','area',6000)
   area.querySelector('textarea').rows=12
-  panel.append(el('h3',x.title||'Страница'),field('Заголовок',x,'title','text',90),area,field('Скрыть страницу',x,'hidden','checkbox'))
+  panel.append(el('h3',x.title||'Страница'),field('Заголовок',x,'title','text',90),area)
+  if(x.photos)panel.append(infoPhotos(x))
+  panel.append(field('Скрыть страницу',x,'hidden','checkbox'))
  }
+}
+function infoPhotos(x){
+ const box=el('div')
+ const input=el('input')
+ input.type='file';input.accept='image/jpeg,image/png,image/webp';input.multiple=true;input.hidden=true
+ input.onchange=()=>run(async()=>{
+  const files=[...input.files]
+  if(x.photos.length+files.length>40)throw Error('На странице можно разместить до 40 фото.')
+  let n=0
+  for(const f of files){
+   status('Готовим фото '+(++n)+' из '+files.length+'…')
+   const path='img/u/'+newId()+'.jpg'
+   uploads[path]=await resize(f)
+   x.photos.push(path)
+  }
+  change();section(true)
+  if(Object.keys(uploads).length>20)status('Новых фото больше 20. Публикуйте частями: не больше 20 новых фото за одну публикацию.',true)
+ })
+ box.append(input,group(btn('+ Добавить фото',()=>input.click()),el('span','Фото появятся под текстом страницы, по нажатию открываются крупно.','m-help')))
+ const grid=el('div',null,'m-shots')
+ x.photos.forEach((path,i)=>{
+  const cell=el('div',null,'m-shot')
+  const img=el('img');img.src=image(path);img.alt='Фото '+(i+1)
+  const prev=btn('←',()=>{x.photos.splice(i,1);x.photos.splice(i-1,0,path);change();section(true)})
+  const next=btn('→',()=>{x.photos.splice(i,1);x.photos.splice(i+1,0,path);change();section(true)})
+  prev.disabled=i===0;next.disabled=i===x.photos.length-1
+  const del=btn('×',()=>{x.photos.splice(i,1);change();section(true)},'m-btn danger')
+  del.setAttribute('aria-label','Удалить фото '+(i+1))
+  cell.append(img,group(prev,next,del))
+  grid.append(cell)
+ })
+ if(x.photos.length)box.append(grid)
+ return box
 }
 function safeBase(){
  return resolve(base)

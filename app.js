@@ -3,7 +3,29 @@ let site=window.SITE_DATA, products, themes, currentTheme, view='grid', formKind
 const get=id=>products.find(p=>p.id===id)
 const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const unit=(p,q)=>q+' '+p.unit
-const price=(p,q)=>(p.prefix?p.prefix+' ':'')+p.prices[p.sizes.indexOf(q)].toLocaleString('ru-RU')+' ₽'
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const saleOn=p=>!!p.sale&&p.salePct>0&&p.salePct<100&&(!p.saleUntil||p.saleUntil>=today())
+const saleDate=p=>p.saleUntil?p.saleUntil.slice(8,10)+'.'+p.saleUntil.slice(5,7):''
+const saleText=p=>'Скидка '+p.salePct+'%'+(p.saleUntil?' до '+saleDate(p):'')
+const rub=n=>n.toLocaleString('ru-RU')+' ₽'
+const listPrice=(p,q)=>p.prices[p.sizes.indexOf(q)]
+const cut=(p,n)=>saleOn(p)?Math.round(n*(100-p.salePct)/100):n
+const price=(p,q)=>(p.prefix?p.prefix+' ':'')+rub(cut(p,listPrice(p,q)))
+const old=(p,q)=>saleOn(p)?'<s>'+rub(listPrice(p,q))+'</s> ':''
+const badges=p=>(p.isNew||saleOn(p))?'<span class="badges">'+(p.isNew?'<i class="new">Новинка</i>':'')+(saleOn(p)?'<i class="sale">−'+p.salePct+'%'+(p.saleUntil?' до '+saleDate(p):'')+'</i>':'')+'</span>':''
+function upgrade(d){
+ for(const p of d.products){
+  if(typeof p.isNew!=='boolean')p.isNew=false
+  if(typeof p.sale!=='boolean')p.sale=false
+  if(!Number.isSafeInteger(p.salePct))p.salePct=10
+  if(typeof p.saleUntil!=='string')p.saleUntil=''
+ }
+ d.info=d.info||[]
+ if(!d.info.some(x=>x.id==='o-nas'))d.info.unshift({id:'o-nas',title:'О нас',text:'',photos:[],hidden:false})
+ for(const x of d.info)if(x.id==='o-nas'&&!Array.isArray(x.photos))x.photos=[]
+ return d
+}
+upgrade(site)
 const caption=(p,q)=>unit(p,q)+' · '+price(p,q)
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 function setTheme(index){
@@ -22,7 +44,7 @@ function setTheme(index){
  Array.from($('#themes').children).forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
 }
 function render(data,theme){
- site=data
+ site=upgrade(data)
  const t=data.text
  products=data.products.filter(p=>!p.hidden)
  themes=data.themes
@@ -146,7 +168,7 @@ $('#zoom').addEventListener('touchend',e=>{
  if(Math.abs(dx)>45)step(shot+(dx<0?1:-1))
 })
 $('#zoom').addEventListener('close',()=>{shots=[];for(const s of ['.prev','.next','.count'])$('#zoom '+s).hidden=true})
-const pages=()=>(site.info||[]).filter(x=>!x.hidden&&x.title.trim())
+const pages=()=>(site.info||[]).filter(x=>!x.hidden&&x.title.trim()&&(x.text.trim()||(x.photos||[]).length))
 function drawInfo(){
  const list=pages()
  $('.infolinks').hidden=!list.length
@@ -157,6 +179,15 @@ function route(){
  if(!x){if($('#page').open)$('#page').close();return}
  $('#pageTitle').textContent=x.title
  $('#pageText').replaceChildren(...x.text.split(/\n\s*\n/).filter(s=>s.trim()).map(s=>{const p=document.createElement('p');p.textContent=s.trim();return p}))
+ const pics=x.photos||[]
+ $('#pagePhotos').replaceChildren(...pics.map((src,i)=>{
+  const b=document.createElement('button')
+  b.type='button';b.setAttribute('aria-label','Фото '+(i+1)+' из '+pics.length)
+  b.innerHTML='<img loading="lazy" alt="" src="'+escapeText(src)+'">'
+  b.onclick=()=>zoom(pics,i,x.title)
+  return b
+ }))
+ $('#pagePhotos').hidden=!pics.length
  if(!$('#page').open)$('#page').showModal()
  $('#page').scrollTop=0
 }
@@ -173,9 +204,10 @@ function draw(rows){
   const btn=document.createElement('button')
   btn.className='card'
   const pick=p.prefix==='до'?Math.max(...p.prices):Math.min(...p.prices)
-  const cost=p.sizes.length===1?caption(p,p.qty):(p.prefix?'':'от ')+price(p,p.sizes[p.prices.indexOf(pick)])
-  const matrix=p.sizes.map(q=>'<span>'+unit(p,q)+'<b>'+price(p,q)+'</b></span>').join('')
-  btn.innerHTML='<span class="frame"><img alt="" src="'+escapeText(p.img)+'"></span><span class="label">'+escapeText(p.name)+icon('open')+'</span>'+(rows?'<span class="matrix">'+matrix+'</span>':'<span class="cost">'+cost+'</span>')
+  const pq=p.sizes.length===1?p.qty:p.sizes[p.prices.indexOf(pick)]
+  const cost=p.sizes.length===1?unit(p,pq)+' · '+old(p,pq)+price(p,pq):(p.prefix?'':'от ')+old(p,pq)+price(p,pq)
+  const matrix=p.sizes.map(q=>'<span>'+unit(p,q)+'<b>'+old(p,q)+price(p,q)+'</b></span>').join('')
+  btn.innerHTML='<span class="frame"><img alt="" src="'+escapeText(p.img)+'">'+badges(p)+'</span><span class="label">'+escapeText(p.name)+icon('open')+'</span>'+(rows?'<span class="matrix">'+matrix+'</span>':'<span class="cost">'+cost+'</span>')
   btn.onclick=()=>openProduct(p)
   $('#items').append(btn)
  }
@@ -192,14 +224,14 @@ document.querySelectorAll('dialog:not(#master)').forEach(d=>{
 })
 function openProduct(p){
  let q=p.qty
- $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt="'+escapeText(p.name)+'" src="'+escapeText(p.img)+'"><span>'+icon("open")+'</span></button><div class="info"><h2 id="productTitle">'+escapeText(p.name)+'</h2><p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><div class="sizes" role="group" aria-label="Размер набора"></div><div class="total" aria-live="polite"></div><button id="jpg" class="btn">'+icon('down')+''+escapeText(site.text.jpg)+'</button><button id="enquire">'+escapeText(site.text.enquire)+'</button></div>'
+ $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt="'+escapeText(p.name)+'" src="'+escapeText(p.img)+'"><span>'+icon("open")+'</span></button><div class="info">'+badges(p)+'<h2 id="productTitle">'+escapeText(p.name)+'</h2>'+(saleOn(p)?'<p class="saleline">'+escapeText(saleText(p))+'</p>':'')+'<p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><div class="sizes" role="group" aria-label="Размер набора"></div><div class="total" aria-live="polite"></div><button id="jpg" class="btn">'+icon('down')+''+escapeText(site.text.jpg)+'</button><button id="enquire">'+escapeText(site.text.enquire)+'</button></div>'
  $('.photo').onclick=()=>zoom([p.img],0,p.name)
  $('#description').textContent=p.description
  $('#ingredients').textContent=p.ingredients
  function select(n){
   q=n
   Array.from($('.sizes').children).forEach((b,i)=>b.setAttribute('aria-pressed',p.sizes[i]===q))
-  $('.total').innerHTML='<span>'+unit(p,q)+'</span><b>'+price(p,q)+'</b>'
+  $('.total').innerHTML='<span>'+unit(p,q)+'</span><b>'+old(p,q)+price(p,q)+'</b>'
  }
  for(const n of p.sizes){
   const b=document.createElement('button')
@@ -209,7 +241,7 @@ function openProduct(p){
  }
  select(q)
  $('#jpg').onclick=()=>savePhoto(p,q)
- $('#enquire').onclick=()=>{$('#product').close();ask(p.name+', '+caption(p,q),'order')}
+ $('#enquire').onclick=()=>{$('#product').close();ask(p.name+', '+caption(p,q)+(saleOn(p)?' ('+saleText(p).toLowerCase()+')':''),'order')}
  $('#product').showModal()
  $('#product').scrollTop=0
 }
@@ -239,7 +271,7 @@ async function savePhoto(p,q){
  ctx.font='68px Prata'
  ctx.fillText(p.name,540,h+170,1000)
  ctx.font='600 64px "Golos Text"'
- ctx.fillText(caption(p,q),540,h+258)
+ ctx.fillText(caption(p,q)+(saleOn(p)?'  ·  −'+p.salePct+'%':''),540,h+258,1000)
  ctx.font='35px "Golos Text"'
  ctx.fillText(site.text.jpgNote+(site.showVk!==false&&site.vk?'   ·   '+site.vk.slice(8):'   ·   '+site.phone),540,h+334,1000)
  download(c.toDataURL('image/jpeg',.91),p.id+'-'+q+'.jpg')
