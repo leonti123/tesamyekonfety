@@ -209,8 +209,8 @@ function editProduct(panel){
  }
  panel.append(group(select,btn('+ Добавить',()=>add(false)),btn('Копия',()=>add(true))))
  panel.append(photo('Выбрать фото',p,'img'),field('Название',p,'name','text',90,()=>{select.lastChild.selectedOptions[0].textContent=p.name}),
- field('Описание',p,'description','area',1200),field('Состав и начинка',p,'ingredients','area',1200))
- panel.append(el('h3','Упаковка и цены'),group(field('Единица',p,'unit',['шт.','г','кг','набор','уп.']),field('Как указать цену',p,'prefix',[['','Точно'],['от','От'],['до','До']])))
+ field('Описание',p,'description','area',3000),field('Состав и начинка',p,'ingredients','area',3000))
+ panel.append(el('h3','Упаковка и цены'),group(field('Единица',p,'unit',['шт.','г','кг','мл','л','набор','уп.']),field('Как указать цену',p,'prefix',[['','Точно'],['от','От'],['до','До']])))
  panel.append(el('p','Отметьте размер, который будет выбран при открытии карточки.','m-help'))
 
  p.sizes.forEach((value,i)=>{
@@ -262,7 +262,7 @@ function editThemes(panel){
 function editFlavours(panel){
  panel.append(field('Показывать раздел',work,'showFlavours','checkbox'),photo('Изменить фото раздела',work,'taste'),field('Заголовок раздела',work.text,'flavours'),field('Примечание',work.text,'caution','area'))
  work.flavours.forEach((f,i)=>{
-  panel.append(el('h3','Начинка '+(i+1)),field('Название начинки',f,'title','text',90),field('Описание начинки',f,'text','area',1000),reorder(work.flavours,f,()=>{
+  panel.append(el('h3','Начинка '+(i+1)),field('Название начинки',f,'title','text',90),field('Описание начинки',f,'text','area',3000),reorder(work.flavours,f,()=>{
    if(!confirm('Удалить начинку?'))return
    work.flavours.splice(i,1);change();section(true)
   }))
@@ -282,8 +282,8 @@ function validate(){
  if(work.showVk!==false&&!/^https:\/\/(?:vk\.ru|vk\.com)\/[a-z\d_.-]+$/i.test(work.vk))throw Error('Укажите ссылку на группу вида https://vk.ru/адрес.')
  for(const [k,v] of Object.entries(work.text))if(!v.trim())throw Error('Заполните поле «'+labels[k]+'».')
  for(const a of work.albums)if(!a.title.trim())throw Error('Укажите название каждого альбома в галерее.')
- if(work.albums.reduce((n,a)=>n+a.photos.length,0)>200)throw Error('В галерее можно хранить до 200 фото.')
- for(const x of work.info)if((x.photos||[]).length>40)throw Error('На странице «'+x.title+'» можно разместить до 40 фото.')
+ if(work.albums.reduce((n,a)=>n+a.photos.length,0)>1000)throw Error('В галерее можно хранить до 1000 фото.')
+ for(const x of work.info)if((x.photos||[]).length>100)throw Error('На странице «'+x.title+'» можно разместить до 100 фото.')
  for(const x of work.info)if(!x.title.trim())throw Error('Укажите заголовок страницы в разделе «Информация».')
  if(work.flavours.some(f=>!f.title.trim()))throw Error('Укажите названия начинок.')
  if(work.themes.some(t=>!t.title.trim()||!t.label.trim()||!active().some(p=>p.id===t.product)))throw Error('Проверьте названия, заголовки и товары на обложках.')
@@ -295,7 +295,7 @@ function editGallery(panel){
  const a=list.find(x=>x.id===album)||list[0]
  album=a?.id
  const create=btn('+ Новый альбом',()=>{
-  if(list.length>=30){status('В галерее уже 30 альбомов.',true);return}
+  if(list.length>=60){status('В галерее уже 60 альбомов.',true);return}
   const item={id:'a'+newId().slice(0,12),title:'Новый альбом',cover:'',photos:[]}
   list.push(item);album=item.id;change();section()
  })
@@ -307,7 +307,7 @@ function editGallery(panel){
  input.type='file';input.accept='image/jpeg,image/png,image/webp';input.multiple=true;input.hidden=true
  input.onchange=()=>run(async()=>{
   const files=[...input.files]
-  if(a.photos.length+files.length>200)throw Error('В альбоме слишком много фото.')
+  if(a.photos.length+files.length>400)throw Error('В альбоме слишком много фото.')
   let n=0
   for(const f of files){
    status('Готовим фото '+(++n)+' из '+files.length+'…')
@@ -363,7 +363,7 @@ function infoPhotos(x){
  input.type='file';input.accept='image/jpeg,image/png,image/webp';input.multiple=true;input.hidden=true
  input.onchange=()=>run(async()=>{
   const files=[...input.files]
-  if(x.photos.length+files.length>40)throw Error('На странице можно разместить до 40 фото.')
+  if(x.photos.length+files.length>100)throw Error('На странице можно разместить до 100 фото.')
   let n=0
   for(const f of files){
    status('Готовим фото '+(++n)+' из '+files.length+'…')
