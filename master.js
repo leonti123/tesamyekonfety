@@ -181,6 +181,22 @@ function photo(title,obj,key,fallback=''){
  if(fallback&&obj[key])e.append(btn(fallback,()=>{obj[key]='';change();section(true)}))
  return e
 }
+function pickPhoto(title,obj,key){
+ const list=[...new Set((work.albums||[]).flatMap(a=>[a.cover,...a.photos]).filter(Boolean))]
+ const e=el('div',null,'m-pick')
+ e.append(el('h3',title))
+ if(!list.length){e.append(el('p','В галерее пока нет фото. Добавьте их во вкладке Галерея.','m-help'));return e}
+ const grid=el('div',null,'m-pick-grid')
+ for(const path of list){
+  const b=el('button',null,'m-pick-item');b.type='button'
+  b.setAttribute('aria-pressed',obj[key]===path)
+  const img=el('img');img.src=image(path);img.alt='';img.loading='lazy';b.append(img)
+  b.onclick=()=>{obj[key]=path;change();section(true)}
+  grid.append(b)
+ }
+ e.append(grid)
+ return e
+}
 function move(list,item,delta){
  const i=list.indexOf(item)
  if(i+delta<0||i+delta>=list.length)return
@@ -253,8 +269,8 @@ function editThemes(panel){
  const names=work.themes.map(x=>[x.id,x.label])
  panel.append(field('Тема при открытии сайта',work,'theme',names),field('Показывать посетителям переключатель тем',work,'showThemes','checkbox'),el('h3','Обложка и палитра'),
  picker('Какую тему изменить',names,theme,id=>{theme=id;section()}),field('Название темы',t,'label','text',50),
- field('Товар на обложке',t,'product',active().map(p=>[p.id,p.name])),el('p','По умолчанию используется фото товара. Для отдельного фона выберите фотографию из группы.','m-help'),
- photo('Загрузить фон',t,'img','Вернуть фото товара'),field('Заголовок',t,'title','area',100),field('Подпись',t,'text','area'))
+ field('Товар на обложке',t,'product',active().map(p=>[p.id,p.name])),el('p','Товар на обложке открывается по кнопке с ценой. Картинку можно взять любую из галереи или загрузить свою, по умолчанию стоит фото товара.','m-help'),
+ photo('Загрузить фон',t,'img','Вернуть фото товара'),pickPhoto('Или выберите фото из галереи',t,'img'),field('Заголовок',t,'title','area',100),field('Подпись',t,'text','area'))
  const colors=group(...['Основной','Текст','Кнопки','Акцент','Страница','Подложка'].map((name,i)=>field(name,t.colors,i,'color')))
  colors.classList.add('m-colors')
  panel.append(colors,btn('Вернуть опубликованные цвета',()=>{t.colors=[...base.themes.find(x=>x.id===t.id).colors];change();section(true)}))
