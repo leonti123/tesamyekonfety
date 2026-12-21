@@ -16,6 +16,7 @@ function resolve(d){
  result.logo=image(result.logo)
  result.taste=image(result.taste)
  for(const x of [...result.products,...result.themes])x.img=image(x.img)
+ for(const p of result.products)p.photosBySize=p.photosBySize.map(image)
  for(const a of result.albums||[]){a.cover=image(a.cover);a.photos=a.photos.map(image)}
  for(const x of result.info||[])if(x.photos)x.photos=x.photos.map(image)
  return result
@@ -56,6 +57,7 @@ function status(text,bad=false){
 }
 function persist(){
  clearTimeout(timer)
+ upgrade(work)
  const paths=new Set(photoPaths(work))
  for(const k in uploads)if(!paths.has(k))delete uploads[k]
  return storage('put',clone({work,uploads})).catch(()=>status('Браузер не сохранил черновик. Не закрывайте страницу до публикации.',true))
@@ -181,7 +183,7 @@ function photo(title,obj,key,fallback=''){
  if(fallback&&obj[key])e.append(btn(fallback,()=>{obj[key]='';change();section(true)}))
  return e
 }
-function pickPhoto(title,obj,key){
+function pickPhoto(title,obj,key,done){
  const list=[...new Set((work.albums||[]).flatMap(a=>[a.cover,...a.photos]).filter(Boolean))]
  const e=el('div',null,'m-pick')
  e.append(el('h3',title))
@@ -191,7 +193,8 @@ function pickPhoto(title,obj,key){
   const b=el('button',null,'m-pick-item');b.type='button'
   b.setAttribute('aria-pressed',obj[key]===path)
   const img=el('img');img.src=image(path);img.alt='';img.loading='lazy';b.append(img)
-  b.onclick=()=>{obj[key]=path;change();section(true)}
+  b.setAttribute('aria-label','Фото '+(grid.childElementCount+1))
+  b.onclick=()=>{obj[key]=path;change();if(done)done();section(true)}
   grid.append(b)
  }
  e.append(grid)
@@ -213,13 +216,14 @@ function redirectThemes(item){
  for(const t of work.themes)if(t.product===item.id)t.product=replacement.id
  return true
 }
+let choosingPhoto=null
 function editProduct(panel){
  const p=work.products.find(x=>x.id===selected)||work.products[0]
  selected=p.id
  const select=picker('Товар',work.products.map(x=>[x.id,(x.hidden?'Скрыт · ':'')+x.name]),selected,id=>{selected=id;section()})
  function add(duplicate){
   if(work.products.length>=100){status('В каталоге уже 100 товаров.',true);return}
-  const item=duplicate?{...clone(p),name:p.name+' · копия'}:{name:'Новый товар',img:'',description:'',ingredients:'',unit:'шт.',prefix:'',qty:1,sizes:[1],prices:[0]}
+  const item=duplicate?{...clone(p),name:p.name+' · копия'}:{name:'Новый товар',img:'',description:'',ingredients:'',unit:'шт.',prefix:'',qty:1,sizes:[1],prices:[0],photosBySize:['']}
   item.id='p'+newId();item.hidden=false
   work.products.push(item);selected=item.id;change();section()
  }
@@ -227,22 +231,36 @@ function editProduct(panel){
  panel.append(photo('Выбрать фото',p,'img'),field('Название',p,'name','text',90,()=>{select.lastChild.selectedOptions[0].textContent=p.name}),
  field('Описание',p,'description','area',3000),field('Состав и начинка',p,'ingredients','area',3000))
  panel.append(el('h3','Упаковка и цены'),group(field('Единица',p,'unit',['шт.','г','кг','мл','л','набор','уп.']),field('Как указать цену',p,'prefix',[['','Точно'],['от','От'],['до','До']])))
- panel.append(el('p','Отметьте размер, который будет выбран при открытии карточки.','m-help'))
+ panel.append(el('p','Отметьте основной размер. Нажмите на фото рядом с ценой, чтобы выбрать снимок для размера из галереи. Без выбора останется общее фото товара.','m-help'))
 
+ panel.append(el('p','Прайс PDF собирается автоматически из товаров, цен и скидок. После публикации нажмите «Скачать прайс» на сайте. Загружать файл отдельно не нужно.','m-help'))
  p.sizes.forEach((value,i)=>{
   const radio=el('input')
   radio.type='radio';radio.name='defaultSize';radio.checked=p.qty===value;radio.setAttribute('aria-label','Основной размер '+(i+1))
   radio.onchange=()=>{p.qty=p.sizes[i];change()}
   const del=btn('×',()=>{
-   p.sizes.splice(i,1);p.prices.splice(i,1)
+   choosingPhoto=null;p.sizes.splice(i,1);p.prices.splice(i,1);p.photosBySize.splice(i,1)
    if(!p.sizes.includes(p.qty))p.qty=p.sizes[0]
    change();section(true)
   })
   del.setAttribute('aria-label','Удалить размер '+(i+1));del.disabled=p.sizes.length===1
   const row=group(radio,field('Кол-во',p.sizes,i,'number',7,()=>{if(radio.checked)p.qty=p.sizes[i]}),field('Цена, ₽',p.prices,i,'number',7),del)
+  const key=p.id+'-'+i
+  const path=p.photosBySize[i]
+  const toggle=btn(path?'':'Фото',()=>{choosingPhoto=choosingPhoto===key?null:key;section(true)},'m-variant')
+  toggle.setAttribute('aria-label','Фото для '+unit(p,value))
+  toggle.setAttribute('aria-expanded',choosingPhoto===key)
+  if(path){const img=el('img');img.src=image(path);img.alt='';toggle.append(img)}
+  row.insertBefore(toggle,del)
   row.classList.add('m-size');panel.append(row)
+  if(choosingPhoto===key){
+   const done=()=>{choosingPhoto=null}
+   const picker=pickPhoto('Фото для '+unit(p,value),p.photosBySize,i,done)
+   if(path)picker.append(btn('Вернуть общее фото',()=>{p.photosBySize[i]='';done();change();section(true)}))
+   panel.append(picker)
+  }
  })
- if(p.sizes.length<24)panel.append(btn('+ Размер',()=>{p.sizes.push(Math.max(...p.sizes)+1);p.prices.push(0);change();section(true)}))
+ if(p.sizes.length<24)panel.append(btn('+ Размер',()=>{p.sizes.push(Math.max(...p.sizes)+1);p.prices.push(0);p.photosBySize.push('');change();section(true)}))
  panel.append(el('h3','Новинка и скидка'),field('Метка «Новинка» на фото товара',p,'isNew','checkbox'),field('Скидка на товар',p,'sale','checkbox',0,()=>section(true)))
  if(p.sale){
   const pct=field('Скидка, %',p,'salePct','number',2)
@@ -286,6 +304,11 @@ function editFlavours(panel){
  if(work.flavours.length<50)panel.append(btn('+ Добавить начинку',()=>{work.flavours.push({title:'Новая начинка',text:''});change();section(true);panel.scrollTop=panel.scrollHeight}))
 }
 function validate(){
+ upgrade(work)
+ for(const item of work.menu){
+  if(!item.title.trim())throw Error('Заполните название каждого пункта меню.')
+  if(item.target.startsWith('custom-')&&!item.text.trim())throw Error('Заполните текст страницы «'+item.title+'» в меню.')
+ }
  if(!active().length)throw Error('Оставьте в каталоге хотя бы один открытый товар.')
  for(const p of work.products){
   const valid=n=>Number.isSafeInteger(n)&&n>0&&n<=9999999
@@ -363,8 +386,35 @@ function editGallery(panel){
  panel.append(el('h3','Порядок и удаление'),group(up,down,del))
  if(sure)panel.append(btn('Не удалять',()=>{armed='';section(true)}))
 }
+function editMenu(panel){
+ panel.append(el('p','Эти пункты открываются кнопкой «Меню» вверху сайта. Выберите раздел или создайте свою страницу. Скрытые и пустые разделы в меню не появятся. Новости редактируются во вкладке «Информация».','m-help'))
+ const list=work.menu
+ for(const item of list){
+  const box=el('div',null,'m-menu-item')
+  const custom=item.target.startsWith('custom-')
+  const options=[...menuOptions(work),['custom','Своя страница']]
+  const destination=picker('Куда ведёт',options,custom?'custom':item.target,value=>{
+   item.target=value==='custom'?'custom-'+newId():value
+   if(value==='custom')item.text=item.text||''
+   change();section(true)
+  })
+  box.append(group(field('Название пункта',item,'title','text',90),destination))
+  if(custom)box.append(field('Текст страницы',item,'text','area',6000))
+  box.append(reorder(list,item,()=>{
+   if(item.text&&!confirm('Удалить пункт вместе с текстом страницы?'))return
+   list.splice(list.indexOf(item),1);change();section(true)
+  }))
+  panel.append(box)
+ }
+ panel.append(btn('+ Добавить пункт',()=>{
+  list.push({target:'custom-'+newId(),title:'',text:''})
+  change();section()
+  panel.querySelector('.m-menu-item:last-of-type input').focus()
+  panel.scrollTop=panel.scrollHeight
+ }))
+}
 function editInfo(panel){
- panel.append(el('p','Ссылки на эти страницы стоят внизу сайта в блоке «Информация». Пустая страница без текста и фото посетителям не показывается. Пустая строка между абзацами начинает новый абзац. Текст можно вставить из заметок или Word.','m-help'))
+ panel.append(el('p','Первая страница открывается из шапки сайта. Остальные ссылки находятся внизу в блоке «Информация». Пустая страница без текста и фото посетителям не показывается. Пустая строка между абзацами начинает новый абзац. Текст можно вставить из заметок или Word.','m-help'))
  for(const x of work.info){
   const area=field('Текст страницы',x,'text','area',6000)
   area.querySelector('textarea').rows=12
@@ -438,12 +488,13 @@ function section(keep=false){
  if(tab==='Темы')editThemes(panel)
  if(tab==='Начинки')editFlavours(panel)
  if(tab==='Галерея')editGallery(panel)
+ if(tab==='Меню')editMenu(panel)
  if(tab==='Информация')editInfo(panel)
  if(tab==='Контакты')panel.append(field('Телефон',work,'phone','tel',28),field('Показывать ссылку на ВКонтакте',work,'showVk','checkbox'),field('Ссылка на группу ВКонтакте',work,'vk','url',180),field('Город',work.text,'town'),field('Подпись над заголовком',work.text,'origin'),field('Название внизу',work.text,'footer'),field('Подпись внизу',work.text,'tagline'))
  if(tab==='Тексты'){
   panel.append(photo('Загрузить логотип',work,'logo','Вернуть значок конфеты'),field('Шрифт заголовков',work,'font',[['prata','Prata'],['golos','Golos Text']]),field('Сразу показывать все цены списком',work,'list','checkbox'))
   for(const [key,name] of Object.entries(labels)){
-   if(['town','origin','footer','tagline','caution','flavours'].includes(key))continue
+   if(['navPrice','navFlavours','navContacts','order','otitle','ogeneral','ocomment','enquire','town','origin','footer','tagline','caution','flavours'].includes(key))continue
    panel.append(field(name,work.text,key,['title','note','success'].includes(key)?'area':'text'))
   }
  }
@@ -477,7 +528,7 @@ function openPanel(){
  dialog.innerHTML='<div class="mtop"><h2 id="masterTitle">Режим мастера</h2><button id="leave">Выйти</button><button id="try">Предпросмотр</button><button id="publish" class="btn">Опубликовать</button></div><p id="mstatus" role="status"></p><div class="mtabs"></div><div id="mfields"></div>'
  if(!dialog.open)dialog.showModal()
  document.querySelectorAll('#master button').forEach(b=>b.type='button')
- for(const t of ['Товары','Галерея','Темы','Начинки','Информация','Контакты','Тексты','Пароль']){
+ for(const t of ['Товары','Галерея','Меню','Темы','Начинки','Информация','Контакты','Тексты','Пароль']){
   $('.mtabs').append(btn(t,()=>{tab=t;section()}))
  }
  $('#leave').onclick=logout

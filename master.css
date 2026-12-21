@@ -83,3 +83,19 @@ header .brand{max-width:71%}
 .m-pick-item{padding:0;border:3px solid transparent;border-radius:12px;background:none;cursor:pointer;aspect-ratio:1;overflow:hidden}
 .m-pick-item img{width:100%;height:100%;object-fit:cover;display:block;border-radius:9px}
 .m-pick-item[aria-pressed=true]{border-color:#aa1334}
+
+.m-row.m-size{grid-template-columns:22px minmax(0,1fr) minmax(0,1.4fr) 48px 44px}
+.m-variant{width:48px;height:46px;overflow:hidden;font-size:13px;color:var(--deep);border:1px dashed var(--deep);border-radius:8px}
+.m-variant[aria-expanded=true]{outline:2px solid var(--action)}
+.m-variant img{height:100%}
+.m-size+.m-pick{background:#f4e4de;border-radius:12px;padding:14px;margin:0 0 20px}
+#mfields .m-size+.m-pick h3{margin:0 0 10px;font-size:19px}
+.m-menu-item{border-bottom:1px solid var(--line);padding:6px 0}
+.mtabs button{padding-inline:10px}
+@media(max-width:800px){
+ .mtabs{grid-template-columns:repeat(3,1fr)}
+ .mtabs button{padding:7px 1px;min-height:34px}
+ .m-row.m-size{gap:6px}
+ .m-size input[type=number]{padding-inline:5px}
+ .m-menu-item .m-row label{flex-basis:100%}
+}

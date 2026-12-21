@@ -15,7 +15,11 @@ const old=(p,q)=>saleOn(p)?'<s>'+rub(listPrice(p,q))+'</s> ':''
 const ribbon=p=>p.isNew?'<span class="ribbon">Новинка</span>':''
 const badges=p=>(saleOn(p))?'<span class="badges">'+(saleOn(p)?'<i class="sale">−'+p.salePct+'%'+(p.saleUntil?' до '+saleDate(p):'')+'</i>':'')+'</span>':''
 function upgrade(d){
+ const gallery=new Set((d.albums||[]).flatMap(a=>a.photos))
  for(const p of d.products){
+  if(!Array.isArray(p.photosBySize))p.photosBySize=[]
+  p.photosBySize.length=p.sizes.length
+  p.sizes.forEach((_,i)=>{if(!gallery.has(p.photosBySize[i]))p.photosBySize[i]=''})
   if(typeof p.isNew!=='boolean')p.isNew=false
   if(typeof p.sale!=='boolean')p.sale=false
   if(!Number.isSafeInteger(p.salePct))p.salePct=10
@@ -24,6 +28,7 @@ function upgrade(d){
  d.info=d.info||[]
  if(!d.info.some(x=>x.id==='o-nas'))d.info.unshift({id:'o-nas',title:'О нас',text:'',photos:[],hidden:false})
  for(const x of d.info)if(x.id==='o-nas'&&!Array.isArray(x.photos))x.photos=[]
+ if(!Array.isArray(d.menu))d.menu=menuOptions(d).map(([target,title])=>({target,title}))
  return d
 }
 upgrade(site)
@@ -57,9 +62,12 @@ function render(data,theme){
  link.href=data.vk||'#'
  link.innerHTML=escapeText(t.vkLabel)+icon('open')
  document.body.style.setProperty('--serif',data.font==='prata'?'Prata,Georgia,serif':'"Golos Text",Arial,sans-serif')
- const nav=document.querySelectorAll('nav a')
- ;[t.navPrice,t.navFlavours,t.navContacts].forEach((x,i)=>nav[i].textContent=x)
- nav[1].hidden=$('#flavours').hidden=!data.showFlavours
+ $('#flavours').hidden=!data.showFlavours
+ drawMenu()
+ if(document.body.classList.contains('mastering')){
+  if(!visitorCart){visitorCart=cart;cart=[]}
+ }else if(visitorCart){cart=visitorCart;visitorCart=null}
+ $('#basketCount').textContent=cart.filter(validLine).reduce((n,x)=>n+x.count,0)
  const showThemes=data.showThemes||document.body.classList.contains('mastering')
  $('.themes').hidden=!showThemes
  $('#themes').replaceChildren()
@@ -95,7 +103,6 @@ function render(data,theme){
  $('footer a').textContent=data.phone
  $('footer a').href='tel:'+data.phone.replace(/[^+0-9]/g,'')
  set('#ask','ask')
- $('#order').textContent=t.order||'Сделать заказ'
  $('#infoTitle').textContent=t.info||'Информация'
  drawInfo()
  for(const k of ['name','phone','comment'])form.elements[k].parentNode.firstChild.nodeValue=t[k]
@@ -169,9 +176,46 @@ $('#zoom').addEventListener('touchend',e=>{
  if(Math.abs(dx)>45)step(shot+(dx<0?1:-1))
 })
 $('#zoom').addEventListener('close',()=>{shots=[];for(const s of ['.prev','.next','.count'])$('#zoom '+s).hidden=true})
-const pages=()=>(site.info||[]).filter(x=>!x.hidden&&x.title.trim()&&(x.text.trim()||(x.photos||[]).length))
+const pages=()=>[...site.info,...site.menu.filter(x=>x.target.startsWith('custom-')).map(x=>({id:x.target,title:x.title,text:x.text||''}))].filter(x=>!x.hidden&&x.title.trim()&&(x.text.trim()||(x.photos||[]).length))
+function menuOptions(d){
+ return [['price',d.text.navPrice],['list',d.text.list],['gallery',d.text.gallery],['flavours',d.text.navFlavours],
+  ...d.info.filter(x=>x.id!=='o-nas').map(x=>[x.id,x.title]),['contacts',d.text.navContacts]]
+}
+function toggleMenu(open){
+ $('#menuList').hidden=!open
+ $('#menuToggle').setAttribute('aria-expanded',open)
+}
+$('#menuToggle').onclick=()=>toggleMenu($('#menuList').hidden)
+document.addEventListener('click',e=>{if(!e.target.closest('.menu'))toggleMenu(false)})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('#menuList').hidden){toggleMenu(false);$('#menuToggle').focus()}
+})
+$('.menu').addEventListener('focusout',e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))toggleMenu(false)})
+function drawMenu(){
+ const top=pages().find(x=>x.id==='o-nas')
+ $('#news').hidden=!top
+ $('#news').textContent=top?.title||''
+ const menu=$('#menuList')
+ toggleMenu(false)
+ menu.replaceChildren()
+ for(const item of site.menu){
+  const {target,title}=item
+  if(target==='flavours'&&!site.showFlavours||target==='gallery'&&!albums().length)continue
+  const catalog=['price','list','gallery'].includes(target)
+  if(!catalog&&!['flavours','contacts'].includes(target)&&!pages().some(x=>x.id===target))continue
+  const a=document.createElement('a')
+  a.href='#'+(catalog?'price':target)
+  a.textContent=title
+  a.onclick=()=>{
+   toggleMenu(false)
+   if(catalog)show(target==='price'?'grid':target)
+  }
+  menu.append(a)
+ }
+ $('.menu').hidden=!menu.childElementCount
+}
 function drawInfo(){
- const list=pages()
+ const list=pages().filter(x=>x.id!=='o-nas'&&!x.id.startsWith('custom-'))
  $('.infolinks').hidden=!list.length
  $('#infoList').innerHTML=list.map(x=>'<li><a href="#'+escapeText(x.id)+'">'+escapeText(x.title)+'</a></li>').join('')
 }
@@ -220,19 +264,141 @@ document.querySelectorAll('dialog:not(#master)').forEach(d=>{
  d.querySelector('.close').onclick=()=>d.close()
  d.addEventListener('click',e=>{
   const r=d.getBoundingClientRect()
-  if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()
+  if(!d.querySelector('.close').disabled&&e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()
  })
 })
+const variantPhoto=(p,q)=>p.photosBySize[p.sizes.indexOf(q)]||p.img
+const cartKey='tesamyekonfety-cart-v1'
+let cart=[],visitorCart=null
+try{
+ const saved=JSON.parse(localStorage.getItem(cartKey))
+ if(Array.isArray(saved))cart=saved.filter(x=>x&&Number.isSafeInteger(x.count)&&x.count>0)
+}catch{}
+const validLine=x=>get(x.id)?.sizes.includes(x.q)&&get(x.id).unit===x.unit
+const lineSum=x=>cut(get(x.id),listPrice(get(x.id),x.q))*x.count
+function updateCart(){
+ $('#basketCount').textContent=cart.reduce((n,x)=>n+x.count,0)
+ if(visitorCart)return
+ try{localStorage.setItem(cartKey,JSON.stringify(cart))}catch{}
+}
+function counter(count,onchange){
+ const box=document.createElement('div')
+ box.className='quantity'
+ box.innerHTML='<button aria-label="Уменьшить количество">−</button><input type="number" inputmode="numeric" min="1" step="1" max="9999" aria-label="Количество"><button aria-label="Увеличить количество">+</button>'
+ const [minus,input,plus]=box.children
+ function set(n){
+  input.value=Math.min(9999,Math.max(1,Math.trunc(n)||1))
+  minus.disabled=input.valueAsNumber===1
+  plus.disabled=input.valueAsNumber===9999
+ }
+ set(count)
+ function apply(n){set(n);onchange(input.valueAsNumber)}
+ minus.onclick=()=>apply(input.valueAsNumber-1)
+ plus.onclick=()=>apply(input.valueAsNumber+1)
+ input.oninput=()=>{if(input.value&&input.validity.valid)apply(input.valueAsNumber)}
+ input.onchange=()=>apply(input.valueAsNumber)
+ input.onblur=()=>apply(input.valueAsNumber)
+ return box
+}
+function orderInfo(){
+ const rows=cart.map(x=>{
+  const p=get(x.id)
+  return p.name.trim()+' '+unit(p,x.q)+' × '+x.count
+ })
+ const prefixes=new Set(cart.map(x=>get(x.id).prefix).filter(Boolean))
+ const prefix=prefixes.size>1?'≈':Array.from(prefixes)[0]
+ const total=(prefix?prefix+' ':'')+rub(cart.reduce((sum,x)=>sum+lineSum(x),0))
+ const result='Итого '+total
+ const full=rows.map((row,i)=>{
+  const {prefix}=get(cart[i].id)
+  return row+' = '+(prefix?prefix+' ':'')+rub(lineSum(cart[i]))
+ }).join(' • ')+' • '+result
+ // The order endpoint keeps up to 500 characters per field.
+ const groups=new Map()
+ for(const x of cart){
+  if(!groups.has(x.id))groups.set(x.id,[])
+  groups.get(x.id).push(unit(get(x.id),x.q)+' × '+x.count)
+ }
+ const compact=Array.from(groups,([id,sizes])=>get(id).name.trim()+' '+sizes.join(', ')).join(' • ')+' • '+result
+ return {total,details:full.length<=500?full:compact,estimate:!!prefix}
+}
+function drawCart(){
+ const rows=$('#cartRows')
+ rows.replaceChildren()
+ $('#emptyCart').hidden=!!cart.length
+ $('#cartSummary').hidden=!cart.length
+ $('#continue').textContent=cart.length?'Продолжить покупки':'Выбрать конфеты'
+ function recalc(){
+  updateCart()
+  const {total,details,estimate}=orderInfo()
+  $('#sum').textContent=total
+  $('#checkout').disabled=details.length>500
+  $('#cartNote').textContent=details.length>500?'Слишком много разных позиций для одной заявки. Разделите заказ на две части.':estimate?'Точную сумму уточним при подтверждении заказа.':''
+ }
+ for(const x of cart){
+  const p=get(x.id),row=document.createElement('div')
+  row.className='cartRow'
+  row.innerHTML='<img alt=""><div><strong></strong><small></small></div><b></b><button class="remove">Удалить</button>'
+  row.querySelector('img').src=variantPhoto(p,x.q)
+  row.querySelector('strong').textContent=p.name
+  row.querySelector('small').textContent=unit(p,x.q)+' · '+price(p,x.q)
+  const amount=()=>row.querySelector('b').textContent=(p.prefix?p.prefix+' ':'')+rub(lineSum(x))
+  amount()
+  row.append(counter(x.count,n=>{x.count=n;amount();recalc()}))
+  row.querySelector('.remove').onclick=()=>{cart.splice(cart.indexOf(x),1);drawCart()}
+  rows.append(row)
+ }
+ recalc()
+}
+$('#basket').onclick=()=>{
+ cart=cart.filter(validLine)
+ drawCart()
+ $('#cart').showModal()
+ $('#cart').scrollTop=0
+}
+$('#continue').onclick=()=>{
+ $('#cart').close()
+ if(view==='gallery')show('grid')
+ $('#price').scrollIntoView()
+}
+$('#checkout').onclick=()=>{
+ if(!cart.length)return
+ const {details}=orderInfo()
+ if(details.length>500)return
+ $('#cart').close()
+ ask(details,'order')
+}
+function addToCart(p,q,count){
+ cart=cart.filter(validLine)
+ const match=cart.find(x=>x.id===p.id&&x.q===q&&x.unit===p.unit)
+ if(match&&match.count+count>9999){
+  $('#addError').textContent='В корзине уже '+match.count+'. Максимум 9999 одного варианта.'
+  return
+ }
+ if(match)match.count+=count
+ else cart.push({id:p.id,q,unit:p.unit,count})
+ $('#product').close()
+ $('#basket').click()
+}
 function openProduct(p){
- let q=p.qty
- $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt="'+escapeText(p.name)+'" src="'+escapeText(p.img)+'"><span>'+icon("open")+'</span></button><div class="info">'+(p.isNew?'<span class="badges"><i class="new">Новинка</i></span>':'')+badges(p)+'<h2 id="productTitle">'+escapeText(p.name)+'</h2>'+(saleOn(p)?'<p class="saleline">'+escapeText(saleText(p))+'</p>':'')+'<p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><div class="sizes" role="group" aria-label="Размер набора"></div><div class="total" aria-live="polite"></div><button id="jpg" class="btn">'+icon('down')+''+escapeText(site.text.jpg)+'</button><button id="enquire">'+escapeText(site.text.enquire)+'</button></div>'
- $('.photo').onclick=()=>zoom([p.img],0,p.name)
+ let q=p.qty,count=1
+ $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt=""><span>'+icon('open')+'</span></button><div class="info">'+(p.isNew?'<span class="badges"><i class="new">Новинка</i></span>':'')+badges(p)+'<h2 id="productTitle">'+escapeText(p.name)+'</h2>'+(saleOn(p)?'<p class="saleline">'+escapeText(saleText(p))+'</p>':'')+
+  '<div class="sizes" role="group" aria-label="Размер набора"></div><div class="total"><b aria-live="polite"></b></div><button id="addCart" class="btn">Добавить в корзину</button><div id="addError" role="status"></div>'+
+  '<p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><button id="jpg">'+icon('down')+escapeText(site.text.jpg)+'</button></div>'
+ $('.photo').onclick=()=>zoom([variantPhoto(p,q)],0,p.name+' '+unit(p,q))
  $('#description').textContent=p.description
  $('#ingredients').textContent=p.ingredients
+ $('.info .total').prepend(counter(count,n=>{count=n;amount()}))
+ function amount(){
+  $('#addError').textContent=''
+  $('.info .total b').innerHTML=(saleOn(p)?'<s>'+rub(listPrice(p,q)*count)+'</s> ':'')+(p.prefix?p.prefix+' ':'')+rub(cut(p,listPrice(p,q))*count)
+ }
  function select(n){
   q=n
+  $('.photo img').src=variantPhoto(p,q)
+  $('.photo img').alt=p.name+' '+unit(p,q)
   Array.from($('.sizes').children).forEach((b,i)=>b.setAttribute('aria-pressed',p.sizes[i]===q))
-  $('.total').innerHTML='<span>'+unit(p,q)+'</span><b>'+old(p,q)+price(p,q)+'</b>'
+  amount()
  }
  for(const n of p.sizes){
   const b=document.createElement('button')
@@ -242,7 +408,7 @@ function openProduct(p){
  }
  select(q)
  $('#jpg').onclick=()=>savePhoto(p,q)
- $('#enquire').onclick=()=>{$('#product').close();ask(p.name+', '+caption(p,q)+(saleOn(p)?' ('+saleText(p).toLowerCase()+')':''),'order')}
+ $('#addCart').onclick=()=>addToCart(p,q,count)
  $('#product').showModal()
  $('#product').scrollTop=0
 }
@@ -255,7 +421,8 @@ function download(url,name){
  link.remove()
 }
 async function savePhoto(p,q){
- const img=$('.photo img')
+ const img=new Image()
+ img.src=variantPhoto(p,q)
  await Promise.all([img.decode(),document.fonts.ready])
  const c=document.createElement('canvas'),ctx=c.getContext('2d')
  c.width=1080
@@ -278,19 +445,24 @@ async function savePhoto(p,q){
  download(c.toDataURL('image/jpeg',.91),p.id+'-'+q+'.jpg')
 }
 function ask(subject,kind='ask'){
+ if(formKind!==kind)form.elements.comment.value=''
  formKind=kind
  const t=site.text,o=kind==='order'
- $('#qtitle').textContent=o?t.otitle||'Сделать заказ':t.qtitle
- $('#commentLabel').firstChild.nodeValue=o?t.ocomment||'Что хотите заказать':t.comment
- $('#subject').textContent=subject
+ $('#qtitle').textContent=o?'Оформление заказа':t.qtitle
+ form.elements.name.parentNode.firstChild.nodeValue=o?'ФИО':t.name
+ $('#leadNote').hidden=false
+ $('#backCart').hidden=!o
+ $('#commentLabel').firstChild.nodeValue=o?'Комментарий к заказу':t.comment
+ $('#subject').textContent=o?subject.replaceAll(' • ','\n'):subject
  $('#status').textContent=''
  $('#lead').hidden=false
  $('#question').showModal()
  $('#question').scrollTop=0
 }
 $('#ask').onclick=()=>ask(site.text.general)
-$('#order').onclick=()=>ask(site.text.ogeneral||'Заказ конфет','order')
+$('#backCart').onclick=()=>{$('#question').close();$('#basket').click()}
 const form=$('#lead')
+form.oninput=()=>{if(!form.querySelector('button').disabled)$('#status').textContent=''}
 form.onsubmit=async e=>{
  e.preventDefault()
  const button=form.querySelector('button'),status=$('#status')
@@ -300,18 +472,27 @@ form.onsubmit=async e=>{
  function invalid(field,message){status.textContent=message;form.elements[field].focus()}
  if(!/\p{L}/u.test(name)||name.length<2)return invalid('name','Укажите имя.')
  if(!/^\+?[\d\s()-]+$/.test(phone)||!/^([78]?\d{10})$/.test(phone.replace(/\D/g,'')))return invalid('phone','Укажите номер с кодом города или оператора.')
- const data={site:location.hostname,kind:formKind,name,phone,details:$('#subject').textContent.replace(/\s+/g,' '),comment:value('comment'),website:value('website')}
+ const data={site:location.hostname,kind:formKind,name,phone:phone.replace(/\D/g,'').length===10?'+7'+phone:phone,details:$('#subject').textContent.replaceAll('\n',' • ').replace(/\s+/g,' '),comment:value('comment'),website:value('website')}
+ if(document.body.classList.contains('mastering')){status.textContent='В предпросмотре заявки не отправляются.';return}
  button.disabled=true
+ $('#backCart').disabled=true
+ $('#question .close').disabled=true
+ $('#question').oncancel=e=>e.preventDefault()
  status.textContent='Отправляем…'
  try{
   const r=await fetch(LEAD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)})
   if(!r.ok||!(await r.json()).ok)throw Error()
+  if(data.kind==='order'){cart=[];updateCart()}
+  $('#backCart').hidden=$('#leadNote').hidden=true
   form.reset()
   form.hidden=true
   status.textContent=site.text.success
   if(window.goal)goal('lead',{kind:formKind})
  }catch{
   status.textContent='Не удалось отправить. Попробуйте ещё раз или позвоните по номеру '+site.phone+'.'
- }finally{button.disabled=false}
+ }finally{
+  button.disabled=$('#backCart').disabled=$('#question .close').disabled=false
+  $('#question').oncancel=null
+ }
 }
 render(site)
