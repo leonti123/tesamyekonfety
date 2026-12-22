@@ -39,13 +39,14 @@ function setTheme(index){
  currentTheme=t.id
  document.body.dataset.theme=t.id
  ;['deep','ink','action','gold','paper','soft'].forEach((key,i)=>document.body.style.setProperty('--'+key,t.colors[i]))
- $('.cover').src=t.img||variantPhoto(p,p.qty)
+ $('.cover').src=t.img||p.img
  $('.cover').alt=p.name
  $('.origin').innerHTML=icon(t.id)+escapeText(site.text.origin)
  $('h1').textContent=t.title
  $('#subtitle').textContent=t.text
- $('#featured').innerHTML=caption(p,p.qty)+icon('open')
- $('#featured').setAttribute('aria-label',p.name+', '+caption(p,p.qty))
+ const featured='На фото '+caption(p,p.qty)
+ $('#featured').innerHTML=featured+icon('open')
+ $('#featured').setAttribute('aria-label',p.name+'. '+featured+'. Выбрать размер')
  $('#featured').onclick=()=>openProduct(p)
  Array.from($('#themes').children).forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
 }
@@ -256,10 +257,10 @@ function draw(rows){
   const btn=document.createElement('button')
   btn.className='card'+(p.isNew?' is-new':'')
   const pick=p.prefix==='до'?Math.max(...p.prices):Math.min(...p.prices)
-  const pq=p.sizes.length===1?p.qty:p.sizes[p.prices.indexOf(pick)]
+  const pq=p.sizes.length===1?p.sizes[0]:p.sizes[p.prices.indexOf(pick)]
   const cost=p.sizes.length===1?unit(p,pq)+' · '+old(p,pq)+price(p,pq):(p.prefix?'':'от ')+old(p,pq)+price(p,pq)
   const matrix=p.sizes.map(q=>'<span>'+unit(p,q)+'<b>'+old(p,q)+price(p,q)+'</b></span>').join('')
-  btn.innerHTML='<span class="frame"><img alt="" src="'+escapeText(variantPhoto(p,p.qty))+'">'+ribbon(p)+badges(p)+'</span><span class="label">'+escapeText(p.name)+icon('open')+'</span>'+(rows?'<span class="matrix">'+matrix+'</span>':'<span class="cost">'+cost+'</span>')
+  btn.innerHTML='<span class="frame"><img alt="" src="'+escapeText(p.img)+'">'+ribbon(p)+badges(p)+'</span><span class="label">'+escapeText(p.name)+icon('open')+'</span>'+(rows?'<span class="matrix">'+matrix+'</span>':'<span class="cost">'+cost+'</span>')
   btn.onclick=()=>openProduct(p)
   $('#items').append(btn)
  }
@@ -396,7 +397,7 @@ function addToCart(p,q,count){
  $('#basket').click()
 }
 function openProduct(p){
- let q=p.qty,count=1
+ let q=p.unit==='шт.'&&p.sizes.includes(4)?4:Math.min(...p.sizes),count=1
  $('#detail').innerHTML='<button class="photo" aria-label="Увеличить фото"><img alt=""><img class="photoBg" alt="" aria-hidden="true"><span>'+icon('open')+'</span></button><div class="info">'+(p.isNew?'<span class="badges"><i class="new">Новинка</i></span>':'')+badges(p)+'<h2 id="productTitle">'+escapeText(p.name)+'</h2>'+(saleOn(p)?'<p class="saleline">'+escapeText(saleText(p))+'</p>':'')+
   '<div class="sizes" role="group" aria-label="Размер набора"></div><div class="total"><div class="linePrice"><small>Сумма</small><b aria-live="polite"></b></div></div><button id="addCart" class="btn">'+$('#basket svg').outerHTML+'Добавить в корзину</button><div id="addError" role="status"></div>'+
   '<p id="description"></p><p><strong>'+escapeText(site.text.ingredient)+'</strong><br><span id="ingredients"></span></p><small>'+escapeText(site.text.note)+'</small><button id="jpg">'+icon('down')+escapeText(site.text.jpg)+'</button></div>'

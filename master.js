@@ -228,15 +228,16 @@ function editProduct(panel){
   work.products.push(item);selected=item.id;change();section()
  }
  panel.append(group(select,btn('+ Добавить',()=>add(false)),btn('Копия',()=>add(true))))
- panel.append(photo('Выбрать фото',p,'img'),field('Название',p,'name','text',90,()=>{select.lastChild.selectedOptions[0].textContent=p.name}),
+ panel.append(photo('Выбрать главное фото',p,'img'),field('Название',p,'name','text',90,()=>{select.lastChild.selectedOptions[0].textContent=p.name}),
  field('Описание',p,'description','area',3000),field('Состав и начинка',p,'ingredients','area',3000))
  panel.append(el('h3','Упаковка и цены'),group(field('Единица',p,'unit',['шт.','г','кг','мл','л','набор','уп.']),field('Как указать цену',p,'prefix',[['','Точно'],['от','От'],['до','До']])))
- panel.append(el('p','Отметьте основной размер. Нажмите на фото рядом с ценой, чтобы выбрать снимок для размера из галереи. Без выбора останется общее фото товара.','m-help'))
+ panel.append(el('p','Кружок задаёт количество и цену на обложке сайта. Карточка открывается на 4 шт. Если такого варианта нет, выбран самый маленький размер.','m-help'))
 
+ panel.append(el('p','В каталоге видно главное фото. Рядом с ценой можно выбрать из галереи фото для конкретного размера. Если его нет, покупатель увидит главное фото.','m-help'))
  panel.append(el('p','Прайс PDF собирается автоматически из товаров, цен и скидок. После публикации нажмите «Скачать прайс» на сайте. Загружать файл отдельно не нужно.','m-help'))
  p.sizes.forEach((value,i)=>{
   const radio=el('input')
-  radio.type='radio';radio.name='defaultSize';radio.checked=p.qty===value;radio.setAttribute('aria-label','Основной размер '+(i+1))
+  radio.type='radio';radio.name='defaultSize';radio.checked=p.qty===value;radio.setAttribute('aria-label','Размер на обложке — '+unit(p,value))
   radio.onchange=()=>{p.qty=p.sizes[i];change()}
   const del=btn('×',()=>{
    choosingPhoto=null;p.sizes.splice(i,1);p.prices.splice(i,1);p.photosBySize.splice(i,1)
@@ -256,7 +257,7 @@ function editProduct(panel){
   if(choosingPhoto===key){
    const done=()=>{choosingPhoto=null}
    const picker=pickPhoto('Фото для '+unit(p,value),p.photosBySize,i,done)
-   if(path)picker.append(btn('Вернуть общее фото',()=>{p.photosBySize[i]='';done();change();section(true)}))
+   if(path)picker.append(btn('Вернуть главное фото',()=>{p.photosBySize[i]='';done();change();section(true)}))
    panel.append(picker)
   }
  })
